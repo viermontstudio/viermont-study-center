@@ -6,11 +6,16 @@ build/
 .gradle/
 target/
 
+# Configuración local de Android Studio y Gradle (Secreto EXAM_PASSWORD)
+local.properties
+.settings/
+
 # Carpetas y archivos privados
 _private/
 *_private*
 arbol_proyecto.txt
 clinerules
+.clinerules
 CifradorTest.java
 CifradorTest.class
 
@@ -26,4 +31,5 @@ CifradorTest.class
 *.iml
 .DS_Store
 Thumbs.db
+
 

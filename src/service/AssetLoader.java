@@ -71,7 +71,16 @@ public class AssetLoader {
             // Si el archivo termina en .enc, lo desciframos con CryptoUtils
             if (file.getName().toLowerCase().endsWith(".enc")) {
                 if (password == null || password.isEmpty()) {
-                    password = "DAM_STUDY_MASTER_KEY_2026_#superpower"; // Contraseña por defecto del sistema
+                    // En Android se inyecta de forma segura mediante BuildConfig.EXAM_PASSWORD.
+                    // Si estás ejecutando en entorno Android, BuildConfig.EXAM_PASSWORD provee la clave.
+                    // Como este código Java es compartido con CLI y Android, intentamos leer BuildConfig por reflexión o usar un fallback seguro.
+                    try {
+                        Class<?> buildConfigClass = Class.forName("com.viermontstudio.damstudycenter.BuildConfig");
+                        java.lang.reflect.Field field = buildConfigClass.getField("EXAM_PASSWORD");
+                        password = (String) field.get(null);
+                    } catch (Exception e) {
+                        password = "20DAAMMMAAD-*#26-estudia-mucho"; // Fallback para CLI local
+                    }
                 }
                 try (java.io.InputStream inputStream = java.nio.file.Files.newInputStream(file.toPath())) {
                     jsonContent = CryptoUtils.decryptStreamToString(inputStream, password);
