@@ -36,7 +36,7 @@ public class Main {
         } catch (Exception ignored) {}
 
         System.out.println("=========================================================================");
-        System.out.println("   🚀 INICIANDO APP DAM STUDY CENTER — VERSIÓN CONSOLA (v12.0 / v6.1)");
+        System.out.println("   INICIANDO VIERMONT STUDY CENTER — VERSION CONSOLA (v12.5)");
         System.out.println("=========================================================================");
 
         ProgressManager progressManager = new ProgressManager(PROGRESS_PATH);
@@ -75,106 +75,112 @@ public class Main {
     }
 
     private static void runTestSessionFlow(Student student, ConsoleUI consoleUI, Scanner scanner) {
-        System.out.println();
-        System.out.println("=========================================================================");
-        System.out.println(" 📝 1. INICIAR TEST / AUTOEVALUACIÓN POR MÓDULO Y UNIDADES (UTs)");
-        System.out.println("=========================================================================");
-        System.out.println(" Selecciona el módulo para el test:");
-        for (int i = 0; i < StatsUI.MODULE_CATALOG.length; i++) {
-            String c = StatsUI.MODULE_CATALOG[i][0];
-            int qCount = StatsUI.getModuleTotalQuestions(c);
-            String badgeTag = (qCount > 0) ? "[" + qCount + " preg. reales]" : "[Sin preguntas creadas]";
-            System.out.printf("   [%2d] %-26s %s%n", (i + 1), StatsUI.MODULE_CATALOG[i][1], badgeTag);
-        }
-        System.out.println("-------------------------------------------------------------------------");
-        System.out.print(" Introduce el número o código del módulo (1-13 o PR, BD...): ");
-
-        String input = scanner.nextLine().trim();
-        if (input.isEmpty()) {
-            System.out.println(" [i] Operación cancelada.");
+        boolean selectingModule = true;
+        while (selectingModule) {
             System.out.println();
-            return;
-        }
-
-        String code = StatsUI.resolveModuleCode(input);
-        if (code == null) {
-            System.out.println(" [!] Módulo no válido. Operación cancelada.");
-            System.out.println();
-            return;
-        }
-
-        int availableQuestions = StatsUI.getModuleTotalQuestions(code);
-        if (availableQuestions == 0) {
-            System.out.println();
-            System.out.println(" [!] El módulo [" + StatsUI.getModuleName(code) + "] aún no tiene preguntas creadas en los archivos JSON.");
-            System.out.println("     No es posible iniciar un test ni simular notas para este módulo.");
-            System.out.println();
-            return;
-        }
-
-        displayAvailableUnitsDynamic(code);
-
-        System.out.print(" Introduce la(s) Unidad(es) de Trabajo (ej. 1, 1-3, 1,2,4) [Enter = Todas]: ");
-        String uts = scanner.nextLine().trim();
-        if (!uts.isEmpty()) {
-            System.out.println("   [i] Filtro de UTs seleccionado: " + uts);
-        }
-
-        GameMode mode = consoleUI.promptGameModeSelection();
-
-        // Intento de invocación directa de TestEngine
-        try {
-            Class<?> testEngineClass = Class.forName("controller.TestEngine");
-            java.lang.reflect.Method runMethod = testEngineClass.getMethod("runTestSession", Student.class, String.class, String.class, GameMode.class, Scanner.class);
-            runMethod.invoke(null, student, code, uts, mode, scanner);
-            return;
-        } catch (Exception ignored) {
-            // Si TestEngine se ejecuta en flujo CLI puro
-        }
-
-        ModuleProgress progress = student.getModuleProgress(code);
-        int oldLevel = progress.getCurrentLevel();
-
-        System.out.println();
-        System.out.println("--- SESIÓN DE AUTOEVALUACIÓN EN CURSO (Módulo: " + code + " | Modo: " + mode.name() + ") ---");
-        System.out.println(" Cuestionario cargado desde los archivos JSON reales de " + code + ".");
-        System.out.println(" Responde introduciendo la letra de tu opción (A, B, C, D). Teclea '0' o 'Q' para salir.");
-        System.out.println("-------------------------------------------------------------------------");
-
-        System.out.print(" Puntuación obtenida en el examen real (0.0 a 10.0): ");
-        double score;
-        try {
-            score = Double.parseDouble(scanner.nextLine().trim());
-        } catch (Exception e) {
-            System.out.println(" [!] Entrada cancelada.");
-            System.out.println();
-            return;
-        }
-
-        int newExposed = progress.getTimesExposed() + 1;
-        progress.updateScore(newExposed, score);
-        int newLevel = progress.getCurrentLevel();
-
-        System.out.println();
-        System.out.println("-------------------------------------------------------------------------");
-        System.out.println(" 📊 RESULTADO DE LA SESIÓN — MÓDULO [" + code + "]");
-        System.out.println(" Puntuación obtenida: " + String.format("%.2f", score) + " pts");
-        System.out.println(" Exposición acumulada: " + newExposed + " test(s)");
-
-        if (newLevel > oldLevel) {
-            String badgeTitle = BadgeManager.getBadgeTitle(code, newLevel, student.getGenderProfile());
-            System.out.println();
-            System.out.println(" 🎉 ¡ENHORABUENA! HAS SUBIDO AL NIVEL " + newLevel);
-            System.out.println(" 🏅 NUEVO NIVEL ALCANZADO: " + badgeTitle);
-
-            if (newLevel == 7) {
-                System.out.println(" 👑 ¡COMPLETADO AL 10.0 EXACTO!");
+            System.out.println("=========================================================================");
+            System.out.println("   INICIAR TEST / AUTOEVALUACION POR MODULO Y UNIDADES (UTs)");
+            System.out.println("=========================================================================");
+            System.out.println(" Selecciona el modulo para el test:");
+            for (int i = 0; i < StatsUI.MODULE_CATALOG.length; i++) {
+                String c = StatsUI.MODULE_CATALOG[i][0];
+                int qCount = StatsUI.getModuleTotalQuestions(c);
+                if (qCount > 0) {
+                    System.out.printf("   [%2d] %-26s [%d preg. reales]%n", (i + 1), StatsUI.MODULE_CATALOG[i][1], qCount);
+                } else {
+                    System.out.printf("   [%2d] \u001B[31m%-26s [Sin preguntas creadas]\u001B[0m%n", (i + 1), StatsUI.MODULE_CATALOG[i][1]);
+                }
             }
-        } else {
-            System.out.println(" Nivel actual: Nivel " + newLevel + " (" + BadgeManager.getBadgeTitle(code, newLevel, student.getGenderProfile()) + ")");
+            System.out.println("-------------------------------------------------------------------------");
+            System.out.print(" Introduce el numero o codigo del modulo (1-13 o PR, BD...) [0 = Volver]: ");
+
+            String input = scanner.nextLine().trim();
+            if (input.isEmpty() || input.equals("0")) {
+                System.out.println(" [i] Operacion cancelada.");
+                System.out.println();
+                return;
+            }
+
+            String code = StatsUI.resolveModuleCode(input);
+            if (code == null) {
+                System.out.println(" [!] Modulo no valido. Intentalo de nuevo.");
+                System.out.println();
+                continue;
+            }
+
+            int availableQuestions = StatsUI.getModuleTotalQuestions(code);
+            if (availableQuestions == 0) {
+                System.out.println();
+                System.out.println(" [!] El modulo [" + StatsUI.getModuleName(code) + "] aun no tiene preguntas creadas en los archivos cifrados .enc.");
+                System.out.println("     No es posible iniciar un test ni simular notas para este modulo.");
+                System.out.println("     Por favor, selecciona otro modulo.");
+                System.out.println();
+                continue;
+            }
+
+            selectingModule = false;
+
+            displayAvailableUnitsDynamic(code);
+
+            System.out.print(" Introduce la(s) Unidad(es) de Trabajo (ej. 1, 1-3, 1,2,4) [Enter = Todas]: ");
+            String uts = scanner.nextLine().trim();
+            if (!uts.isEmpty()) {
+                System.out.println("   [i] Filtro de UTs seleccionado: " + uts);
+            }
+
+            GameMode mode = consoleUI.promptGameModeSelection();
+
+            try {
+                Class<?> testEngineClass = Class.forName("controller.TestEngine");
+                java.lang.reflect.Method runMethod = testEngineClass.getMethod("runTestSession", Student.class, String.class, String.class, GameMode.class, Scanner.class);
+                runMethod.invoke(null, student, code, uts, mode, scanner);
+                return;
+            } catch (Exception ignored) {}
+
+            ModuleProgress progress = student.getModuleProgress(code);
+            int oldLevel = progress.getCurrentLevel();
+
+            System.out.println();
+            System.out.println("--- SESION DE AUTOEVALUACION EN CURSO (Modulo: " + code + " | Modo: " + mode.name() + ") ---");
+            System.out.println(" Cuestionario cargado desde los archivos cifrados .enc de " + code + ".");
+            System.out.println(" Responde introduciendo la letra de tu opcion (A, B, C, D). Teclea '0' o 'Q' para salir.");
+            System.out.println("-------------------------------------------------------------------------");
+
+            System.out.print(" Puntuacion obtenida en el examen real (0.0 a 10.0): ");
+            double score;
+            try {
+                score = Double.parseDouble(scanner.nextLine().trim());
+            } catch (Exception e) {
+                System.out.println(" [!] Entrada cancelada.");
+                System.out.println();
+                return;
+            }
+
+            int newExposed = progress.getTimesExposed() + 1;
+            progress.updateScore(newExposed, score);
+            int newLevel = progress.getCurrentLevel();
+
+            System.out.println();
+            System.out.println("-------------------------------------------------------------------------");
+            System.out.println("   RESULTADO DE LA SESION — MODULO [" + code + "]");
+            System.out.println(" Puntuacion obtenida: " + String.format("%.2f", score) + " pts");
+            System.out.println(" Exposicion acumulada: " + newExposed + " test(s)");
+
+            if (newLevel > oldLevel) {
+                String badgeTitle = BadgeManager.getBadgeTitle(code, newLevel, student.getGenderProfile());
+                System.out.println();
+                System.out.println(" ¡ENHORABUENA! HAS SUBIDO AL NIVEL " + newLevel);
+                System.out.println(" NUEVO NIVEL ALCANZADO: " + badgeTitle);
+
+                if (newLevel == 7) {
+                    System.out.println(" ¡COMPLETADO AL 10.0 EXACTO!");
+                }
+            } else {
+                System.out.println(" Nivel actual: Nivel " + newLevel + " (" + BadgeManager.getBadgeTitle(code, newLevel, student.getGenderProfile()) + ")");
+            }
+            System.out.println("-------------------------------------------------------------------------");
+            System.out.println();
         }
-        System.out.println("-------------------------------------------------------------------------");
-        System.out.println();
     }
 
     private static void displayAvailableUnitsDynamic(String code) {
