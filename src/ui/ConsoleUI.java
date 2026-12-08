@@ -20,10 +20,10 @@ public class ConsoleUI {
         System.out.println("=========================================================================");
         System.out.println(" Estudiante: " + student.getName() + " | Perfil: " + student.getGenderProfile().name());
         System.out.println("-------------------------------------------------------------------------");
-        System.out.println("   [1] 📝 1. INICIAR TEST / AUTOEVALUACIÓN");
-        System.out.println("   [2] 📊 2. PANEL DE ESTADÍSTICAS Y DIAGNÓSTICO (StatsUI)");
-        System.out.println("   [3] 👤 3. PERFIL DE USUARIO Y AJUSTES");
-        System.out.println("   [4] 💾 4. GUARDAR Y SALIR");
+        System.out.println("   [1] 📝  INICIAR TEST / AUTOEVALUACIÓN");
+        System.out.println("   [2] 📊  PANEL DE ESTADÍSTICAS");
+        System.out.println("   [3] 👤  PERFIL DE USUARIO Y AJUSTES");
+        System.out.println("   [4] 💾  GUARDAR Y SALIR");
         System.out.println("=========================================================================");
         System.out.print(" Selecciona una opción (1-4): ");
 
@@ -42,20 +42,35 @@ public class ConsoleUI {
             System.out.println("=========================================================================");
             System.out.println("        👤 PERFIL DE USUARIO Y AJUSTES DE SISTEMA");
             System.out.println("=========================================================================");
-            System.out.println("   [1] 👤 Cambiar Perfil de Avatar y Género (Actual: " + student.getGenderProfile().name() + ")");
-            System.out.println("   [2] ⚠️ Reiniciar Historial y Estadísticas de Estudio");
-            System.out.println("   [0] ⬅️ Volver al Menú Principal");
+            System.out.println("   [1] ✏️   Cambiar Nombre de Estudiante (Actual: " + student.getName() + ")");
+            System.out.println("   [2] 👤  Cambiar Perfil de Avatar y Género (Actual: " + student.getGenderProfile().name() + ")");
+            System.out.println("   [3] 🔄  Reiniciar Historial y Estadísticas de Estudio");
+            System.out.println("   [0] ⬅️   Volver al Menú Principal");
             System.out.println("=========================================================================");
-            System.out.print(" Selecciona una opción (0-2): ");
+            System.out.print(" Selecciona una opción (0-3): ");
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
                 case "1":
+                    System.out.println();
+                    System.out.print(" Introduce el nuevo nombre del estudiante [Actual: " + student.getName() + "]: ");
+                    String newName = scanner.nextLine().trim();
+                    if (!newName.isEmpty()) {
+                        student.setName(newName);
+                        progressManager.saveProgress(student);
+                        System.out.println(" [✔] Nombre actualizado correctamente a: " + student.getName());
+                        System.out.println();
+                    } else {
+                        System.out.println(" [i] Operación cancelada. Se mantiene el nombre actual.");
+                        System.out.println();
+                    }
+                    break;
+                case "2":
                     GenderProfile newProfile = promptGenderSelection(student.getGenderProfile());
                     student.setGenderProfile(newProfile);
                     progressManager.saveProgress(student);
                     break;
-                case "2":
+                case "3":
                     promptResetStatistics(student, progressManager);
                     break;
                 case "0":
@@ -63,7 +78,7 @@ public class ConsoleUI {
                     break;
                 default:
                     System.out.println();
-                    System.out.println(" [!] Opción no válida. Selecciona entre 0 y 2.");
+                    System.out.println(" [!] Opción no válida. Selecciona entre 0 y 3.");
                     System.out.println();
                     break;
             }
@@ -71,31 +86,30 @@ public class ConsoleUI {
     }
 
     public GameMode promptGameModeSelection() {
-        System.out.println();
-        System.out.println("-------------------------------------------------------------------------");
-        System.out.println(" 🎮 SELECCIÓN DE MODO DE JUEGO (GameMode)");
-        System.out.println("-------------------------------------------------------------------------");
-        System.out.println("   [1] ⏱️ Simulacro de Examen (Cronometrado, evaluación global al finalizar)");
-        System.out.println("   [2] 🏋️ Entrenamiento (Corrección al momento si se falla o se marca C3)");
-        System.out.println("   [3] 👨‍🏫 Modo Tutor (Explicación continua tras cada respuesta)");
-        System.out.println("-------------------------------------------------------------------------");
-        System.out.print(" Selecciona un modo (1-3) [Por defecto: 1]: ");
+        while (true) {
+            System.out.println();
+            System.out.println("-------------------------------------------------------------------------");
+            System.out.println(" 🎮 SELECCIÓN DE MODO DE ESTUDIO");
+            System.out.println("-------------------------------------------------------------------------");
+            System.out.println("   [1] ⏱️  Simulacro de Examen");
+            System.out.println("   [2] 🏫 Modo Tutor");
+            System.out.println("-------------------------------------------------------------------------");
+            System.out.print(" Selecciona un modo (1-2) [Por defecto: 1]: ");
 
-        String input = scanner.nextLine().trim();
-        switch (input) {
-            case "2":
-                System.out.println(" [✔] Modo seleccionado: ENTRENAMIENTO");
-                System.out.println();
-                return GameMode.ENTRENAMIENTO;
-            case "3":
-                System.out.println(" [✔] Modo seleccionado: MODO TUTOR");
-                System.out.println();
-                return GameMode.TUTOR;
-            case "1":
-            default:
+            String input = scanner.nextLine().trim();
+            if (input.isEmpty() || input.equals("1")) {
                 System.out.println(" [✔] Modo seleccionado: SIMULACRO DE EXAMEN");
                 System.out.println();
                 return GameMode.SIMULACRO;
+            } else if (input.equals("2")) {
+                System.out.println(" [✔] Modo seleccionado: MODO TUTOR");
+                System.out.println();
+                return GameMode.TUTOR;
+            } else {
+                System.out.println();
+                System.out.println(" [!] Opción no válida. Por favor, selecciona 1 o 2.");
+                System.out.println();
+            }
         }
     }
 
@@ -104,9 +118,9 @@ public class ConsoleUI {
         System.out.println("=========================================================================");
         System.out.println("   👤 CONFIGURACIÓN DE PERFIL DE AVATAR Y GÉNERO");
         System.out.println("=========================================================================");
-        System.out.println("   [1] Perfil Masculino ♂");
-        System.out.println("   [2] Perfil Femenino ♀");
-        System.out.println("   [3] Perfil Neutro ⚧");
+        System.out.println("   [1] ♂️   Perfil Masculino");
+        System.out.println("   [2] ♀️   Perfil Femenino");
+        System.out.println("   [3] ⚧️   Perfil Neutro");
         System.out.println("-------------------------------------------------------------------------");
         System.out.print(" Opciones (1-3) [Actual: " + (currentProfile != null ? currentProfile.name() : "NEUTRO") + "]: ");
 

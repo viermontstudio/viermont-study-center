@@ -1,11 +1,10 @@
 package model;
 
 /**
- * Modos de juego soportados en DAM Study Center.
+ * Modos de estudio soportados en Viermont Study Center.
  * Ubicación: src/model/GameMode.java
  */
 public enum GameMode {
     SIMULACRO,
-    ENTRENAMIENTO,
     TUTOR
 }

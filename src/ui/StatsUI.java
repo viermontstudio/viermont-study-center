@@ -44,10 +44,10 @@ public class StatsUI {
             System.out.println("=========================================================================");
             System.out.println(" Estudiante: " + student.getName() + " | Perfil: " + student.getGenderProfile().name());
             System.out.println("-------------------------------------------------------------------------");
-            System.out.println("   [1] 🎯 2.1. Diana Radial Global (13 Módulos del Ciclo DAM)");
-            System.out.println("   [2] 🔍 2.2. Detalle y Diagnóstico por Módulo Seleccionado");
-            System.out.println("   [3] 🏅 2.3. Resumen de Insignias y Niveles Alcanzados");
-            System.out.println("   [0] ⬅️ Volver al Menú Principal");
+            System.out.println("   [1] 🎯  Diana Radial Global (13 Módulos del Ciclo DAM)");
+            System.out.println("   [2] 🔍  Detalle y Diagnóstico por Módulo Seleccionado");
+            System.out.println("   [3] 🏅  Resumen de Insignias y Niveles Alcanzados");
+            System.out.println("   [0] ⬅️   Volver al Menú Principal");
             System.out.println("=========================================================================");
             System.out.print(" Selecciona una opción (0-3): ");
 

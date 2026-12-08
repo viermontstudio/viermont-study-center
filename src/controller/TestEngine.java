@@ -114,16 +114,64 @@ public class TestEngine {
             return;
         }
 
-        List<Question> questionsToAsk = selectPrioritizedQuestions(allQuestions, student, 20);
+        int requestedLimit = 40;
+        int timeLimitMinutes = 60;
+        if (mode == model.GameMode.SIMULACRO) {
+            System.out.println();
+            System.out.println(" [i] Configuración del Simulacro de Examen:");
+            System.out.println("     Preguntas totales disponibles en el banco: " + allQuestions.size());
+            System.out.print("     Introduce el número de preguntas para el simulacro [Por defecto: 40, Enter = 40]: ");
+            String limitInput = scanner.nextLine().trim();
+            if (!limitInput.isEmpty()) {
+                try {
+                    int parsed = Integer.parseInt(limitInput);
+                    if (parsed > 0) {
+                        requestedLimit = Math.min(parsed, allQuestions.size());
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+
+            System.out.print("     Introduce el límite de tiempo en minutos [Por defecto: 60 min, Enter = 60]: ");
+            String timeInput = scanner.nextLine().trim();
+            if (!timeInput.isEmpty()) {
+                try {
+                    int parsedTime = Integer.parseInt(timeInput);
+                    if (parsedTime > 0) {
+                        timeLimitMinutes = parsedTime;
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+
+            System.out.println(" [✔] Simulacro configurado: " + requestedLimit + " preguntas | Límite de tiempo: " + timeLimitMinutes + " minutos.");
+        } else {
+            requestedLimit = allQuestions.size();
+        }
+
+        List<Question> questionsToAsk = selectPrioritizedQuestions(allQuestions, student, requestedLimit);
         if (questionsToAsk.isEmpty()) {
             questionsToAsk = allQuestions;
         }
+
+        long startTimeMillis = System.currentTimeMillis();
+        List<Integer> userChoices = new ArrayList<>();
+        List<Boolean> correctnessResults = new ArrayList<>();
+        List<Question> askedQuestionsList = new ArrayList<>();
 
         int correctCount = 0;
         int totalAnswered = 0;
 
         for (int i = 0; i < questionsToAsk.size(); i++) {
             Question q = questionsToAsk.get(i);
+            
+            if (mode == model.GameMode.SIMULACRO) {
+                long elapsedMinutes = (System.currentTimeMillis() - startTimeMillis) / (1000 * 60);
+                if (elapsedMinutes >= timeLimitMinutes) {
+                    System.out.println();
+                    System.out.println(" ⏰ ¡TIEMPO AGOTADO! El tiempo límite de " + timeLimitMinutes + " minutos ha finalizado.");
+                    break;
+                }
+            }
+
             System.out.println();
             System.out.println("-------------------------------------------------------------------------");
             System.out.println(" Pregunta " + (i + 1) + " de " + questionsToAsk.size() + " [ID: " + q.getId() + "]");
@@ -173,18 +221,27 @@ public class TestEngine {
             }
 
             boolean isCorrect = (chosenIndex == q.getAnswerIndex());
+            askedQuestionsList.add(q);
+            userChoices.add(chosenIndex);
+            correctnessResults.add(isCorrect);
+
             if (isCorrect) {
                 correctCount++;
-                System.out.println(" ✅ ¡RESPUESTA CORRECTA!");
-            } else {
-                System.out.println(" ❌ ¡RESPUESTA INCORRECTA! La opción correcta era: " + (char)('A' + q.getAnswerIndex()));
             }
-
-            if (q.getExtendedExplanation() != null && !q.getExtendedExplanation().isEmpty()) {
-                System.out.println(" 📖 Explicación: " + q.getExtendedExplanation());
-            }
-
             totalAnswered++;
+
+            if (mode == model.GameMode.TUTOR) {
+                if (isCorrect) {
+                    System.out.println(" ✅ ¡RESPUESTA CORRECTA!");
+                } else {
+                    System.out.println(" ❌ ¡RESPUESTA INCORRECTA! La opción correcta era: " + (char)('A' + q.getAnswerIndex()));
+                }
+
+                if (q.getExtendedExplanation() != null && !q.getExtendedExplanation().isEmpty()) {
+                    System.out.println(" 📖 Explicación: " + q.getExtendedExplanation());
+                }
+            }
+
             if (student != null) {
                 model.UserAnswer ua = student.getUserAnswers().get(q.getId());
                 if (ua == null) {
@@ -195,16 +252,50 @@ public class TestEngine {
             }
         }
 
-        System.out.println();
-        System.out.println("=========================================================================");
-        System.out.println("                 RESULTADO DE LA SESIÓN DE ESTUDIO");
-        System.out.println("=========================================================================");
-        System.out.println(" Preguntas respondidas: " + totalAnswered);
-        System.out.println(" Aciertos: " + correctCount);
-        double finalScore = totalAnswered > 0 ? ((double) correctCount / totalAnswered) * 10.0 : 0.0;
-        System.out.printf(" Nota estimada: %.2f / 10.0%n", finalScore);
-        System.out.println("=========================================================================");
-        System.out.println();
+        if (mode == model.GameMode.SIMULACRO && totalAnswered > 0) {
+            System.out.println();
+            System.out.println("=========================================================================");
+            System.out.println("            RESULTADOS DEL SIMULACRO DE EXAMEN");
+            System.out.println("=========================================================================");
+            double finalScore = ((double) correctCount / totalAnswered) * 10.0;
+            long totalSecondsElapsed = (System.currentTimeMillis() - startTimeMillis) / 1000;
+            long mins = totalSecondsElapsed / 60;
+            long secs = totalSecondsElapsed % 60;
+
+            System.out.println(" Preguntas contestadas: " + totalAnswered + " de " + questionsToAsk.size());
+            System.out.println(" Aciertos: " + correctCount + " | Fallos: " + (totalAnswered - correctCount));
+            System.out.println(" Nota estimada: " + String.format("%.2f", finalScore) + " / 10.0 pts");
+            System.out.println(" Tiempo empleado: " + mins + " min " + secs + " seg (Límite: " + timeLimitMinutes + " min)");
+            System.out.println("-------------------------------------------------------------------------");
+            System.out.println("                  DESGLOSE Y REVISIÓN DE PREGUNTAS");
+            System.out.println("-------------------------------------------------------------------------");
+
+            for (int k = 0; k < askedQuestionsList.size(); k++) {
+                Question q = askedQuestionsList.get(k);
+                boolean correct = correctnessResults.get(k);
+                int userChoice = userChoices.get(k);
+                char userLetter = (userChoice >= 0) ? (char) ('A' + userChoice) : '-';
+                char correctLetter = (char) ('A' + q.getAnswerIndex());
+
+                System.out.println("[" + (k + 1) + "] " + (correct ? "✅ ACIERTO" : "❌ FALLO") + " | Tu respuesta: " + userLetter + " | Correcta: " + correctLetter);
+                System.out.println("    Enunciado: " + q.getStatement());
+                if (q.getExtendedExplanation() != null && !q.getExtendedExplanation().isEmpty()) {
+                    System.out.println("    Explicación: " + q.getExtendedExplanation());
+                }
+                System.out.println("-------------------------------------------------------------------------");
+            }
+        } else if (mode == model.GameMode.TUTOR) {
+            System.out.println();
+            System.out.println("=========================================================================");
+            System.out.println("                 RESULTADO DE LA SESIÓN DE ESTUDIO");
+            System.out.println("=========================================================================");
+            System.out.println(" Preguntas respondidas: " + totalAnswered);
+            System.out.println(" Aciertos: " + correctCount);
+            double finalScore = totalAnswered > 0 ? ((double) correctCount / totalAnswered) * 10.0 : 0.0;
+            System.out.printf(" Nota estimada: %.2f / 10.0%n", finalScore);
+            System.out.println("=========================================================================");
+            System.out.println();
+        }
     }
 
 }

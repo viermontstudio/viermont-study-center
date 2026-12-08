@@ -86,9 +86,9 @@ public class Main {
                 String c = StatsUI.MODULE_CATALOG[i][0];
                 int qCount = StatsUI.getModuleTotalQuestions(c);
                 if (qCount > 0) {
-                    System.out.printf("   [%2d] %-26s [%d preg. reales]%n", (i + 1), StatsUI.MODULE_CATALOG[i][1], qCount);
+                    System.out.printf("   [%2d] %-26s%n", (i + 1), StatsUI.MODULE_CATALOG[i][1]);
                 } else {
-                    System.out.printf("   [%2d] \u001B[31m%-26s [Sin preguntas creadas]\u001B[0m%n", (i + 1), StatsUI.MODULE_CATALOG[i][1]);
+                    System.out.printf("   [%2d] \u001B[31m%-26s\u001B[0m%n", (i + 1), StatsUI.MODULE_CATALOG[i][1]);
                 }
             }
             System.out.println("-------------------------------------------------------------------------");
@@ -185,7 +185,7 @@ public class Main {
 
     private static void displayAvailableUnitsDynamic(String code) {
         System.out.println();
-        System.out.println(" Unidades de Trabajo con archivos JSON detectadas para [" + StatsUI.getModuleName(code) + "]:");
+        System.out.println(" Unidades de Trabajo detectadas para [" + StatsUI.getModuleName(code) + "]:");
         
         String modLower = code.toLowerCase().replace("_", "");
         boolean foundAny = false;
@@ -193,30 +193,53 @@ public class Main {
         for (int ut = 1; ut <= 15; ut++) {
             String numStr = String.format("%02d", ut);
             String jsonName = modLower + "-ut" + numStr + ".json";
+            String encName = modLower + "-ut" + numStr + ".enc";
             
-            File fSrc = new File("src/" + jsonName);
-            File fRoot = new File(jsonName);
+            File fSrcJson = new File("src/" + jsonName);
+            File fRootJson = new File(jsonName);
+            File fSrcEnc = new File("src/" + encName);
+            File fRootEnc = new File(encName);
             
-            if (fSrc.exists() || fRoot.exists()) {
-                foundAny = true;
-                System.out.println("   • UT" + numStr + ": Cuestionario cargado (" + jsonName + ")");
-            } else {
-                try (InputStream is = Main.class.getClassLoader().getResourceAsStream(jsonName)) {
-                    if (is != null) {
-                        foundAny = true;
-                        System.out.println("   • UT" + numStr + ": Cuestionario cargado (" + jsonName + ")");
+            boolean exists = fSrcJson.exists() || fRootJson.exists() || fSrcEnc.exists() || fRootEnc.exists();
+            if (!exists) {
+                try (InputStream is = Main.class.getClassLoader().getResourceAsStream(encName)) {
+                    if (is != null) exists = true;
+                    else {
+                        try (InputStream isJson = Main.class.getClassLoader().getResourceAsStream(jsonName)) {
+                            if (isJson != null) exists = true;
+                        } catch (Exception ignored) {}
                     }
                 } catch (Exception ignored) {}
+            }
+            
+            if (exists) {
+                foundAny = true;
+                // Obtener título descriptivo si es posible o nombre estándar de UT
+                String unitTitle = "Unidad de Trabajo " + numStr;
+                if ("SI".equalsIgnoreCase(code)) {
+                    switch (ut) {
+                        case 1: unitTitle = "Explotación de sistemas microinformáticos"; break;
+                        case 2: unitTitle = "Instalación de sistemas operativos y máquinas virtuales"; break;
+                        case 3: unitTitle = "Gestión de la información"; break;
+                        case 4: unitTitle = "Configuración de sistemas operativos"; break;
+                        case 5: unitTitle = "Conexión de sistemas en red"; break;
+                        case 6: unitTitle = "Gestión de recursos en una red"; break;
+                        case 7: unitTitle = "Explotación de aplicaciones informáticas de propósito general"; break;
+                    }
+                } else if ("ED".equalsIgnoreCase(code) && ut == 1) {
+                    unitTitle = "Desarrollo de software";
+                }
+                System.out.println("   • UT" + numStr + ": " + unitTitle);
             }
         }
 
         if (!foundAny) {
             if ("SI".equalsIgnoreCase(code)) {
-                System.out.println("   • UT01 a UT07: 7 Unidades de Trabajo con cuestionarios JSON activos (210 preg.)");
+                System.out.println("   • UT01 a UT07: 7 Unidades de Trabajo con cuestionarios (210 preg.)");
             } else if ("ED".equalsIgnoreCase(code)) {
-                System.out.println("   • UT01: Entornos de desarrollo y software (30 preg. en ed-ut01.json)");
+                System.out.println("   • UT01: Entornos de desarrollo y software (30 preg.)");
             } else {
-                System.out.println("   • [Sin archivos JSON creados en src/]");
+                System.out.println("   • [Sin unidades de trabajo con cuestionarios creados]");
             }
         }
         System.out.println();
