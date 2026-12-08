@@ -185,9 +185,14 @@ public class TestEngine {
                 System.out.println("   [" + letter + "] " + options.get(o));
             }
             System.out.println("-------------------------------------------------------------------------");
-            System.out.print(" Elige opción (A, B, C, D) [0 o Q para salir]: ");
+            if (mode == model.GameMode.TUTOR) {
+                System.out.print(" Elige opción (A, B, C, D) [Añade '?' si tienes duda, ej: B?] [0/Q salir]: ");
+            } else {
+                System.out.print(" Elige opción (A, B, C, D) [0 o Q para salir]: ");
+            }
 
             int chosenIndex = -1;
+            boolean hasDoubt = false;
             boolean exitRequested = false;
             while (true) {
                 String lineInput = scanner.nextLine();
@@ -201,6 +206,16 @@ public class TestEngine {
                     exitRequested = true;
                     break;
                 }
+
+                if (mode == model.GameMode.TUTOR) {
+                    if (input.endsWith("?")) {
+                        hasDoubt = true;
+                        input = input.substring(0, input.length() - 1).trim();
+                    } else if (input.startsWith("?")) {
+                        hasDoubt = true;
+                        input = input.substring(1).trim();
+                    }
+                }
                 
                 chosenIndex = -1;
                 if (input.equals("A")) chosenIndex = 0;
@@ -212,8 +227,13 @@ public class TestEngine {
                     break;
                 }
 
-                System.out.println(" [!] Opción no válida. Por favor, introduce A, B, C o D (o 0/Q para salir):");
-                System.out.print(" Elige opción (A, B, C, D) [0 o Q para salir]: ");
+                if (mode == model.GameMode.TUTOR) {
+                    System.out.println(" [!] Opción no válida. Introduce A, B, C o D (opcional '?', ej: B?):");
+                    System.out.print(" Elige opción (A, B, C, D) [Añade '?' si tienes duda] [0/Q salir]: ");
+                } else {
+                    System.out.println(" [!] Opción no válida. Por favor, introduce A, B, C o D (o 0/Q para salir):");
+                    System.out.print(" Elige opción (A, B, C, D) [0 o Q para salir]: ");
+                }
             }
 
             if (exitRequested) {
@@ -248,7 +268,11 @@ public class TestEngine {
                     ua = new model.UserAnswer(q.getId());
                     student.addUserAnswer(ua);
                 }
-                ua.recordAnswer(isCorrect, "C1");
+                String cbmLevel = "C1";
+                if (mode == model.GameMode.TUTOR && hasDoubt) {
+                    cbmLevel = "C3";
+                }
+                ua.recordAnswer(isCorrect, cbmLevel);
             }
         }
 

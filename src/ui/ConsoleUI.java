@@ -16,16 +16,17 @@ public class ConsoleUI {
 
     public int displayMainMenu(Student student) {
         System.out.println("=========================================================================");
-        System.out.println("            🎮 APP DAM STUDY CENTER — MENÚ PRINCIPAL");
+        System.out.println("            🎮 APP VIERMONT STUDY CENTER — MENÚ PRINCIPAL");
         System.out.println("=========================================================================");
         System.out.println(" Estudiante: " + student.getName() + " | Perfil: " + student.getGenderProfile().name());
         System.out.println("-------------------------------------------------------------------------");
-        System.out.println("   [1] 📝  INICIAR TEST / AUTOEVALUACIÓN");
-        System.out.println("   [2] 📊  PANEL DE ESTADÍSTICAS");
-        System.out.println("   [3] 👤  PERFIL DE USUARIO Y AJUSTES");
-        System.out.println("   [4] 💾  GUARDAR Y SALIR");
+        System.out.println("   [1] 🌐  CONSULTAR TEORÍA Y APUNTES EN GITHUB");
+        System.out.println("   [2] 📝  INICIAR TEST / AUTOEVALUACIÓN");
+        System.out.println("   [3] 📊  PANEL DE ESTADÍSTICAS");
+        System.out.println("   [4] 👤  PERFIL DE USUARIO Y AJUSTES");
+        System.out.println("   [5] 💾  GUARDAR Y SALIR");
         System.out.println("=========================================================================");
-        System.out.print(" Selecciona una opción (1-4): ");
+        System.out.print(" Selecciona una opción (1-5): ");
 
         try {
             String line = scanner.nextLine().trim();

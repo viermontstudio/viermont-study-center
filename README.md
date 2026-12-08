@@ -69,7 +69,7 @@ java -cp "out:gson-2.10.1.jar" Main
 | Estado | Acierta | Falla | Propósito pedagógico |
 |---|---|---|---|
 | **Con certeza** | +2.0 pts | −3.0 pts | Premia la solidez del conocimiento y penaliza severamente el error por falsa confianza |
-| **Con duda / intuición** | +1.0 pt | 0.0 pts | Reconoce el acierto con reservas y evita penalizar al alumno por admitir su incertidumbre |
+| **Con duda / intuición** | +1.0 pt | -1.0 pts | Reconoce el acierto con reservas y penaliza poco al alumno por admitir su incertidumbre |
 
 No hay niveles de certeza: se contesta y, si hay dudas, se marca el tick de duda/intuición para que esa pregunta se refuerce más adelante.
 

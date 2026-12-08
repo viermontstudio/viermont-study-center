@@ -49,15 +49,31 @@ public class Main {
             int option = consoleUI.displayMainMenu(student);
             switch (option) {
                 case 1:
-                    runTestSessionFlow(student, consoleUI, scanner);
+                    System.out.println();
+                    System.out.println("=========================================================================");
+                    System.out.println("   🌐 CONSULTAR TEORÍA Y APUNTES EN GITHUB");
+                    System.out.println("=========================================================================");
+                    System.out.println(" Repositorio oficial del ciclo DAM / Viermont Study Center:");
+                    System.out.println(" https://github.com/viermontstudio/viermont-study-center");
+                    System.out.println(" (Puedes abrir este enlace en tu navegador web para consultar guías,");
+                    System.out.println(" esquemas y descargar audiopodcasts en Releases).");
+                    System.out.println("-------------------------------------------------------------------------");
+                    System.out.print(" Pulsa [Enter] para volver al menú principal: ");
+                    try {
+                        scanner.nextLine();
+                    } catch (Exception ignored) {}
+                    System.out.println();
                     break;
                 case 2:
-                    StatsUI.displayStatsMenu(student);
+                    runTestSessionFlow(student, consoleUI, scanner);
                     break;
                 case 3:
-                    consoleUI.displaySettingsMenu(student, progressManager);
+                    StatsUI.displayStatsMenu(student);
                     break;
                 case 4:
+                    consoleUI.displaySettingsMenu(student, progressManager);
+                    break;
+                case 5:
                     progressManager.saveProgress(student);
                     System.out.println();
                     System.out.println(" [✔] Progreso guardado exitosamente en " + PROGRESS_PATH);
@@ -67,7 +83,7 @@ public class Main {
                     break;
                 default:
                     System.out.println();
-                    System.out.println(" [!] Opción no válida. Por favor, selecciona una opción entre 1 y 4.");
+                    System.out.println(" [!] Opción no válida. Por favor, selecciona una opción entre 1 y 5.");
                     System.out.println();
                     break;
             }
