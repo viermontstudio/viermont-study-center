@@ -108,6 +108,22 @@ public class TestEngine {
             }
         }
 
+        // Filtrar por UTs si se especificó un filtro en utsFilter
+        if (utsFilter != null && !utsFilter.trim().isEmpty() && !utsFilter.equalsIgnoreCase("TODAS")) {
+            List<Question> filteredQuestions = new ArrayList<>();
+            String cleanFilter = utsFilter.toLowerCase().replaceAll("ut", "").trim();
+            for (java.io.File f : files) {
+                Integer utNum = extractUtNumber(f.getName());
+                if (utNum != null && isUtMatched(utNum, cleanFilter)) {
+                    model.Quiz qz = service.AssetLoader.loadQuizFromJson(f.getAbsolutePath());
+                    if (qz != null && qz.getQuestions() != null) {
+                        filteredQuestions.addAll(qz.getQuestions());
+                    }
+                }
+            }
+            allQuestions = filteredQuestions;
+        }
+
         if (allQuestions.isEmpty()) {
             System.out.println(" [!] No se encontraron preguntas JSON para el módulo " + moduleCode + ".");
             System.out.println();
@@ -260,7 +276,15 @@ public class TestEngine {
                 if (q.getExtendedExplanation() != null && !q.getExtendedExplanation().isEmpty()) {
                     System.out.println(" 📖 Explicación: " + q.getExtendedExplanation());
                 }
+
+                if (q.getOptionExplanations() != null && !q.getOptionExplanations().isEmpty()) {
+                    System.out.println(" 📋 Desglose de opciones:");
+                    for (Map.Entry<String, String> entry : q.getOptionExplanations().entrySet()) {
+                        System.out.println("    [" + entry.getKey() + "] " + entry.getValue());
+                    }
+                }
             }
+
 
             if (student != null) {
                 model.UserAnswer ua = student.getUserAnswers().get(q.getId());
@@ -293,7 +317,6 @@ public class TestEngine {
             System.out.println("-------------------------------------------------------------------------");
             System.out.println("                  DESGLOSE Y REVISIÓN DE PREGUNTAS");
             System.out.println("-------------------------------------------------------------------------");
-
             for (int k = 0; k < askedQuestionsList.size(); k++) {
                 Question q = askedQuestionsList.get(k);
                 boolean correct = correctnessResults.get(k);
@@ -310,6 +333,9 @@ public class TestEngine {
             }
         } else if (mode == model.GameMode.TUTOR) {
             System.out.println();
+
+
+
             System.out.println("=========================================================================");
             System.out.println("                 RESULTADO DE LA SESIÓN DE ESTUDIO");
             System.out.println("=========================================================================");
@@ -320,6 +346,53 @@ public class TestEngine {
             System.out.println("=========================================================================");
             System.out.println();
         }
+
+        if (student != null && totalAnswered > 0) {
+            double finalScore = ((double) correctCount / totalAnswered) * 10.0;
+            service.BadgeManager.ModuleProgress progress = student.getModuleProgress(moduleCode);
+            int previousExposures = progress.getTimesExposed();
+            double previousScore = progress.getMaturityScore();
+            int exposed = previousExposures + 1;
+            double maturityScore = previousExposures > 0
+                ? ((previousScore * previousExposures) + finalScore) / exposed
+                : finalScore;
+            progress.updateScore(exposed, maturityScore);
+        }
+    }
+
+    private static Integer extractUtNumber(String fileName) {
+        java.util.regex.Matcher matcher =
+            java.util.regex.Pattern.compile("(?i)-ut0*(\\d+)\\.").matcher(fileName);
+        if (!matcher.find()) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(matcher.group(1));
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private static boolean isUtMatched(int utNum, String filter) {
+        if (filter.isEmpty()) return true;
+        String[] parts = filter.split(",");
+        for (String part : parts) {
+            part = part.trim();
+            if (part.contains("-")) {
+                String[] range = part.split("-", 2);
+                try {
+                    int start = Integer.parseInt(range[0].replaceAll("[^0-9]", ""));
+                    int end = Integer.parseInt(range[1].replaceAll("[^0-9]", ""));
+                    if (utNum >= start && utNum <= end) return true;
+                } catch (Exception ignored) {}
+            } else {
+                try {
+                    int target = Integer.parseInt(part.replaceAll("[^0-9]", ""));
+                    if (utNum == target) return true;
+                } catch (Exception ignored) {}
+            }
+        }
+        return false;
     }
 
 }

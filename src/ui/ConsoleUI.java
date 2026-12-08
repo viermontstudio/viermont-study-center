@@ -12,7 +12,17 @@ import java.util.Scanner;
  */
 public class ConsoleUI {
 
-    private final Scanner scanner = new Scanner(System.in);
+    private final Scanner scanner;
+
+    public ConsoleUI() {
+        this.scanner = new Scanner(System.in);
+    }
+
+    public ConsoleUI(Scanner scanner) {
+        this.scanner = (scanner != null) ? scanner : new Scanner(System.in);
+    }
+
+
 
     public int displayMainMenu(Student student) {
         System.out.println("=========================================================================");

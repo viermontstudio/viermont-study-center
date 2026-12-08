@@ -41,8 +41,8 @@ public class Main {
 
         ProgressManager progressManager = new ProgressManager(PROGRESS_PATH);
         Student student = progressManager.loadProgress();
-        ConsoleUI consoleUI = new ConsoleUI();
         Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);
+        ConsoleUI consoleUI = new ConsoleUI(scanner);
 
         boolean running = true;
         while (running) {
@@ -65,10 +65,10 @@ public class Main {
                     System.out.println();
                     break;
                 case 2:
-                    runTestSessionFlow(student, consoleUI, scanner);
+                    runTestSessionFlow(student, consoleUI, scanner, progressManager);
                     break;
                 case 3:
-                    StatsUI.displayStatsMenu(student);
+                    StatsUI.displayStatsMenu(student, scanner);
                     break;
                 case 4:
                     consoleUI.displaySettingsMenu(student, progressManager);
@@ -90,7 +90,8 @@ public class Main {
         }
     }
 
-    private static void runTestSessionFlow(Student student, ConsoleUI consoleUI, Scanner scanner) {
+    private static void runTestSessionFlow(Student student, ConsoleUI consoleUI, Scanner scanner,
+                                          ProgressManager progressManager) {
         boolean selectingModule = true;
         while (selectingModule) {
             System.out.println();
@@ -146,56 +147,13 @@ public class Main {
 
             GameMode mode = consoleUI.promptGameModeSelection();
 
-            try {
-                Class<?> testEngineClass = Class.forName("controller.TestEngine");
-                java.lang.reflect.Method runMethod = testEngineClass.getMethod("runTestSession", Student.class, String.class, String.class, GameMode.class, Scanner.class);
-                runMethod.invoke(null, student, code, uts, mode, scanner);
-                return;
-            } catch (Exception ignored) {}
+            controller.TestEngine.runTestSession(student, code, uts, mode, scanner);
+            progressManager.saveProgress(student);
+            return;
 
-            ModuleProgress progress = student.getModuleProgress(code);
-            int oldLevel = progress.getCurrentLevel();
 
-            System.out.println();
-            System.out.println("--- SESION DE AUTOEVALUACION EN CURSO (Modulo: " + code + " | Modo: " + mode.name() + ") ---");
-            System.out.println(" Cuestionario cargado desde los archivos cifrados .enc de " + code + ".");
-            System.out.println(" Responde introduciendo la letra de tu opcion (A, B, C, D). Teclea '0' o 'Q' para salir.");
-            System.out.println("-------------------------------------------------------------------------");
 
-            System.out.print(" Puntuacion obtenida en el examen real (0.0 a 10.0): ");
-            double score;
-            try {
-                score = Double.parseDouble(scanner.nextLine().trim());
-            } catch (Exception e) {
-                System.out.println(" [!] Entrada cancelada.");
-                System.out.println();
-                return;
-            }
 
-            int newExposed = progress.getTimesExposed() + 1;
-            progress.updateScore(newExposed, score);
-            int newLevel = progress.getCurrentLevel();
-
-            System.out.println();
-            System.out.println("-------------------------------------------------------------------------");
-            System.out.println("   RESULTADO DE LA SESION — MODULO [" + code + "]");
-            System.out.println(" Puntuacion obtenida: " + String.format("%.2f", score) + " pts");
-            System.out.println(" Exposicion acumulada: " + newExposed + " test(s)");
-
-            if (newLevel > oldLevel) {
-                String badgeTitle = BadgeManager.getBadgeTitle(code, newLevel, student.getGenderProfile());
-                System.out.println();
-                System.out.println(" ¡ENHORABUENA! HAS SUBIDO AL NIVEL " + newLevel);
-                System.out.println(" NUEVO NIVEL ALCANZADO: " + badgeTitle);
-
-                if (newLevel == 7) {
-                    System.out.println(" ¡COMPLETADO AL 10.0 EXACTO!");
-                }
-            } else {
-                System.out.println(" Nivel actual: Nivel " + newLevel + " (" + BadgeManager.getBadgeTitle(code, newLevel, student.getGenderProfile()) + ")");
-            }
-            System.out.println("-------------------------------------------------------------------------");
-            System.out.println();
         }
     }
 

@@ -1,23 +1,24 @@
 package service;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import model.Student;
 import model.UserAnswer;
 import service.BadgeManager.GenderProfile;
 import service.BadgeManager.ModuleProgress;
 
-import java.io.*;
+import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
-/**
- * ProgressManager.java — Gestor de Persistencia Local (progress.json).
- * Utiliza char Q = '"' e impresiones seguras por línea para evitar errores de comilla no cerrada.
- * 
- * Ubicación en proyecto: src/service/ProgressManager.java
- */
 public class ProgressManager {
 
-    private static final char Q = '"';
+    private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private final File progressFile;
 
     public ProgressManager(String filePath) {
@@ -29,14 +30,54 @@ public class ProgressManager {
             return new Student("STU-001", "Estudiante DAM", "estudiante@dam.edu", GenderProfile.NEUTRO);
         }
 
-        try (InputStreamReader reader = new InputStreamReader(new FileInputStream(progressFile), StandardCharsets.UTF_8)) {
-            StringBuilder sb = new StringBuilder();
-            char[] buffer = new char[1024];
-            int charsRead;
-            while ((charsRead = reader.read(buffer)) != -1) {
-                sb.append(buffer, 0, charsRead);
+        try {
+            String json = Files.readString(progressFile.toPath(), StandardCharsets.UTF_8);
+            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+
+            String id = getString(root, "id", "STU-001");
+            String name = getString(root, "name", "Estudiante DAM");
+            String email = getString(root, "email", "estudiante@dam.edu");
+            GenderProfile gender = parseGender(getString(root, "genderProfile", "NEUTRO"));
+            Student student = new Student(id, name, email, gender);
+
+            if (root.has("modules") && root.get("modules").isJsonObject()) {
+                JsonObject modules = root.getAsJsonObject("modules");
+                for (String code : modules.keySet()) {
+                    if (!modules.get(code).isJsonObject()) continue;
+                    JsonObject module = modules.getAsJsonObject(code);
+                    int exposed = getInt(module, "timesExposed", 0);
+                    double score = getDouble(module, "maturityScore", 0.0);
+                    ModuleProgress progress = student.getModuleProgress(code);
+                    progress.updateScore(exposed, score);
+
+                    if (module.has("unlockedBadges") && module.get("unlockedBadges").isJsonArray()) {
+                        module.getAsJsonArray("unlockedBadges").forEach(element -> {
+                            if (element.isJsonPrimitive()) {
+                                try {
+                                    progress.unlockBadge(element.getAsInt());
+                                } catch (Exception ignored) {}
+                            }
+                        });
+                    }
+                }
             }
-            return parseStudentFromJson(sb.toString());
+
+            if (root.has("userAnswers") && root.get("userAnswers").isJsonObject()) {
+                JsonObject answers = root.getAsJsonObject("userAnswers");
+                for (String key : answers.keySet()) {
+                    if (!answers.get(key).isJsonObject()) continue;
+                    JsonObject answer = answers.getAsJsonObject(key);
+                    String questionId = getString(answer, "questionId", key);
+                    UserAnswer ua = new UserAnswer(questionId);
+                    ua.setTimesExposed(getInt(answer, "timesExposed", 0));
+                    ua.setTimesCorrect(getInt(answer, "timesCorrect", 0));
+                    ua.setTimesIncorrect(getInt(answer, "timesIncorrect", 0));
+                    ua.setLastCbmLevel(getString(answer, "lastCbmLevel", "C1"));
+                    ua.setLastSeenTimestamp(getLong(answer, "lastSeenTimestamp", System.currentTimeMillis()));
+                    student.addUserAnswer(ua);
+                }
+            }
+            return student;
         } catch (Exception e) {
             System.err.println("[WARN] Error al leer progress.json: " + e.getMessage());
             return new Student("STU-001", "Estudiante DAM", "estudiante@dam.edu", GenderProfile.NEUTRO);
@@ -44,16 +85,53 @@ public class ProgressManager {
     }
 
     public boolean saveProgress(Student student) {
+        if (student == null) return false;
+
         try {
-            File parentDir = progressFile.getParentFile();
-            if (parentDir != null && !parentDir.exists()) {
-                parentDir.mkdirs();
+            File parentDir = progressFile.getAbsoluteFile().getParentFile();
+            if (parentDir != null && !parentDir.exists() && !parentDir.mkdirs()) {
+                throw new IOException("No se pudo crear el directorio de progreso");
             }
 
-            String jsonOutput = formatStudentToJson(student);
-            try (OutputStreamWriter writer = new OutputStreamWriter(new FileOutputStream(progressFile), StandardCharsets.UTF_8)) {
-                writer.write(jsonOutput);
-                writer.flush();
+            JsonObject root = new JsonObject();
+            root.addProperty("id", student.getId());
+            root.addProperty("name", student.getName());
+            root.addProperty("email", student.getEmail());
+            root.addProperty("genderProfile", student.getGenderProfile().name());
+
+            JsonObject modules = new JsonObject();
+            for (ModuleProgress progress : student.getModuleProgressMap().values()) {
+                JsonObject module = new JsonObject();
+                module.addProperty("timesExposed", progress.getTimesExposed());
+                module.addProperty("maturityScore", progress.getMaturityScore());
+                module.addProperty("currentLevel", progress.getCurrentLevel());
+                module.add("unlockedBadges", gson.toJsonTree(progress.getUnlockedBadges()));
+                modules.add(progress.getModuleCode(), module);
+            }
+            root.add("modules", modules);
+
+            JsonObject answers = new JsonObject();
+            for (UserAnswer answer : student.getUserAnswers().values()) {
+                JsonObject item = new JsonObject();
+                item.addProperty("questionId", answer.getQuestionId());
+                item.addProperty("timesExposed", answer.getTimesExposed());
+                item.addProperty("timesCorrect", answer.getTimesCorrect());
+                item.addProperty("timesIncorrect", answer.getTimesIncorrect());
+                item.addProperty("lastCbmLevel",
+                    answer.getLastCbmLevel() != null ? answer.getLastCbmLevel() : "C1");
+                item.addProperty("lastSeenTimestamp", answer.getLastSeenTimestamp());
+                answers.add(answer.getQuestionId(), item);
+            }
+            root.add("userAnswers", answers);
+
+            File tempFile = new File(progressFile.getAbsolutePath() + ".tmp");
+            Files.writeString(tempFile.toPath(), gson.toJson(root), StandardCharsets.UTF_8);
+            try {
+                Files.move(tempFile.toPath(), progressFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(tempFile.toPath(), progressFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING);
             }
             return true;
         } catch (IOException e) {
@@ -62,126 +140,47 @@ public class ProgressManager {
         }
     }
 
-    private String formatStudentToJson(Student student) {
-        StringBuilder json = new StringBuilder();
-        json.append("{").append('\n');
-        json.append("  ").append(Q).append("id").append(Q).append(": ").append(Q).append(student.getId()).append(Q).append(",").append('\n');
-        json.append("  ").append(Q).append("name").append(Q).append(": ").append(Q).append(student.getName()).append(Q).append(",").append('\n');
-        json.append("  ").append(Q).append("email").append(Q).append(": ").append(Q).append(student.getEmail()).append(Q).append(",").append('\n');
-        json.append("  ").append(Q).append("genderProfile").append(Q).append(": ").append(Q).append(student.getGenderProfile().name()).append(Q).append(",").append('\n');
-        
-        // Módulos
-        json.append("  ").append(Q).append("modules").append(Q).append(": {").append('\n');
-        Map<String, ModuleProgress> map = student.getModuleProgressMap();
-        int count = 0;
-        for (Map.Entry<String, ModuleProgress> entry : map.entrySet()) {
-            count++;
-            ModuleProgress mp = entry.getValue();
-            json.append("    ").append(Q).append(entry.getKey()).append(Q).append(": {").append('\n');
-            json.append("      ").append(Q).append("timesExposed").append(Q).append(": ").append(mp.getTimesExposed()).append(",").append('\n');
-            json.append("      ").append(Q).append("maturityScore").append(Q).append(": ").append(String.format(Locale.US, "%.4f", mp.getMaturityScore())).append(",").append('\n');
-            json.append("      ").append(Q).append("currentLevel").append(Q).append(": ").append(mp.getCurrentLevel()).append(",").append('\n');
-            json.append("      ").append(Q).append("unlockedBadges").append(Q).append(": ").append(mp.getUnlockedBadges().toString()).append('\n');
-            if (count < map.size()) {
-                json.append("    },").append('\n');
-            } else {
-                json.append("    }").append('\n');
-            }
-        }
-        json.append("  },").append('\n');
-
-        // Respuestas
-        json.append("  ").append(Q).append("userAnswers").append(Q).append(": {").append('\n');
-        Map<String, UserAnswer> ansMap = student.getUserAnswers();
-        int aCount = 0;
-        for (Map.Entry<String, UserAnswer> entry : ansMap.entrySet()) {
-            aCount++;
-            UserAnswer ua = entry.getValue();
-            json.append("    ").append(Q).append(entry.getKey()).append(Q).append(": {").append('\n');
-            json.append("      ").append(Q).append("questionId").append(Q).append(": ").append(Q).append(ua.getQuestionId()).append(Q).append(",").append('\n');
-            json.append("      ").append(Q).append("timesExposed").append(Q).append(": ").append(ua.getTimesExposed()).append(",").append('\n');
-            json.append("      ").append(Q).append("timesCorrect").append(Q).append(": ").append(ua.getTimesCorrect()).append(",").append('\n');
-            json.append("      ").append(Q).append("timesIncorrect").append(Q).append(": ").append(ua.getTimesIncorrect()).append(",").append('\n');
-            json.append("      ").append(Q).append("lastCbmLevel").append(Q).append(": ").append(Q).append(ua.getLastCbmLevel() != null ? ua.getLastCbmLevel() : "C1").append(Q).append(",").append('\n');
-            json.append("      ").append(Q).append("lastSeenTimestamp").append(Q).append(": ").append(ua.getLastSeenTimestamp()).append('\n');
-            if (aCount < ansMap.size()) {
-                json.append("    },").append('\n');
-            } else {
-                json.append("    }").append('\n');
-            }
-        }
-        json.append("  }").append('\n');
-        json.append("}").append('\n');
-        return json.toString();
-    }
-
-    private Student parseStudentFromJson(String json) {
-        String id = extractJsonField(json, "id", "STU-001");
-        String name = extractJsonField(json, "name", "Estudiante DAM");
-        String email = extractJsonField(json, "email", "estudiante@dam.edu");
-        String genderStr = extractJsonField(json, "genderProfile", "NEUTRO");
-        
-        GenderProfile profile;
+    private static GenderProfile parseGender(String value) {
         try {
-            profile = GenderProfile.valueOf(genderStr);
+            return GenderProfile.valueOf(value);
         } catch (Exception e) {
-            profile = GenderProfile.NEUTRO;
+            return GenderProfile.NEUTRO;
         }
-
-        Student student = new Student(id, name, email, profile);
-        
-        for (String code : student.getModuleProgressMap().keySet()) {
-            String searchPattern = Q + code + Q;
-            if (json.contains(searchPattern)) {
-                int exposed = extractJsonInt(json, code, "timesExposed", 0);
-                double score = extractJsonDouble(json, code, "maturityScore", 0.0);
-                student.getModuleProgress(code).updateScore(exposed, score);
-            }
-        }
-
-        return student;
     }
 
-    private String extractJsonField(String json, String key, String defaultVal) {
-        String target = Q + key + Q + ": " + Q;
-        int idx = json.indexOf(target);
-        if (idx == -1) return defaultVal;
-        int start = idx + target.length();
-        int end = json.indexOf(Q, start);
-        return (end != -1) ? json.substring(start, end) : defaultVal;
-    }
-
-    private int extractJsonInt(String json, String module, String key, int defaultVal) {
-        String modulePattern = Q + module + Q;
-        int modIdx = json.indexOf(modulePattern);
-        if (modIdx == -1) return defaultVal;
-        String target = Q + key + Q + ": ";
-        int idx = json.indexOf(target, modIdx);
-        if (idx == -1) return defaultVal;
-        int start = idx + target.length();
-        int end = json.indexOf(",", start);
-        if (end == -1) end = json.indexOf("}", start);
+    private static String getString(JsonObject object, String key, String fallback) {
+        if (!object.has(key) || object.get(key).isJsonNull()) return fallback;
         try {
-            return Integer.parseInt(json.substring(start, end).trim());
+            return object.get(key).getAsString();
         } catch (Exception e) {
-            return defaultVal;
+            return fallback;
         }
     }
 
-    private double extractJsonDouble(String json, String module, String key, double defaultVal) {
-        String modulePattern = Q + module + Q;
-        int modIdx = json.indexOf(modulePattern);
-        if (modIdx == -1) return defaultVal;
-        String target = Q + key + Q + ": ";
-        int idx = json.indexOf(target, modIdx);
-        if (idx == -1) return defaultVal;
-        int start = idx + target.length();
-        int end = json.indexOf(",", start);
-        if (end == -1) end = json.indexOf("}", start);
+    private static int getInt(JsonObject object, String key, int fallback) {
+        if (!object.has(key) || object.get(key).isJsonNull()) return fallback;
         try {
-            return Double.parseDouble(json.substring(start, end).trim());
+            return object.get(key).getAsInt();
         } catch (Exception e) {
-            return defaultVal;
+            return fallback;
+        }
+    }
+
+    private static long getLong(JsonObject object, String key, long fallback) {
+        if (!object.has(key) || object.get(key).isJsonNull()) return fallback;
+        try {
+            return object.get(key).getAsLong();
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private static double getDouble(JsonObject object, String key, double fallback) {
+        if (!object.has(key) || object.get(key).isJsonNull()) return fallback;
+        try {
+            return object.get(key).getAsDouble();
+        } catch (Exception e) {
+            return fallback;
         }
     }
 }

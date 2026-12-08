@@ -37,6 +37,11 @@ public class StatsUI {
     };
 
     public static void displayStatsMenu(Student student) {
+        displayStatsMenu(student, scanner);
+    }
+
+    public static void displayStatsMenu(Student student, Scanner sc) {
+        Scanner localScanner = (sc != null) ? sc : scanner;
         boolean back = false;
         while (!back) {
             System.out.println("=========================================================================");
@@ -51,13 +56,13 @@ public class StatsUI {
             System.out.println("=========================================================================");
             System.out.print(" Selecciona una opción (0-3): ");
 
-            String choice = scanner.nextLine().trim();
+            String choice = localScanner.nextLine().trim();
             switch (choice) {
                 case "1":
                     displayRadialTarget(student);
                     break;
                 case "2":
-                    promptModuleDetail(student);
+                    promptModuleDetail(student, localScanner);
                     break;
                 case "3":
                     displayBadgesSummary(student);
@@ -73,6 +78,8 @@ public class StatsUI {
             }
         }
     }
+
+
 
     public static void displayRadialTarget(Student student) {
         System.out.println();
@@ -128,8 +135,7 @@ public class StatsUI {
         System.out.println("=========================================================================================");
         System.out.println();
     }
-
-    private static void promptModuleDetail(Student student) {
+    private static void promptModuleDetail(Student student, Scanner localScanner) {
         System.out.println();
         System.out.println(" Selecciona el módulo a consultar:");
         for (int i = 0; i < MODULE_CATALOG.length; i++) {
@@ -138,7 +144,7 @@ public class StatsUI {
         System.out.println("-------------------------------------------------------------------------");
         System.out.print(" Introduce el número o código del módulo (1-13 o PR, BD...): ");
 
-        String input = scanner.nextLine().trim();
+        String input = localScanner.nextLine().trim();
         if (input.isEmpty()) return;
 
         String code = resolveModuleCode(input);

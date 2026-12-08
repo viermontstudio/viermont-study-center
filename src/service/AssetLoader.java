@@ -71,15 +71,25 @@ public class AssetLoader {
             // Si el archivo termina en .enc, lo desciframos con CryptoUtils
             if (file.getName().toLowerCase().endsWith(".enc")) {
                 if (password == null || password.isEmpty()) {
-                    // En Android se inyecta de forma segura mediante BuildConfig.EXAM_PASSWORD.
-                    // Si estás ejecutando en entorno Android, BuildConfig.EXAM_PASSWORD provee la clave.
-                    // Como este código Java es compartido con CLI y Android, intentamos leer BuildConfig por reflexión o usar un fallback seguro.
+                    password = System.getenv("VIERMONT_EXAM_PASSWORD");
+                    if (password == null || password.isEmpty()) {
+                        password = System.getProperty("viermont.exam.password");
+                    }
+
                     try {
                         Class<?> buildConfigClass = Class.forName("com.viermontstudio.damstudycenter.BuildConfig");
                         java.lang.reflect.Field field = buildConfigClass.getField("EXAM_PASSWORD");
-                        password = (String) field.get(null);
+                        if (password == null || password.isEmpty()) {
+                            password = (String) field.get(null);
+                        }
                     } catch (Exception e) {
-                        password = "20DAAMMMAAD-*#26-estudia-mucho"; // Fallback para CLI local
+                        // No existe BuildConfig en la versión CLI.
+                    }
+
+                    if (password == null || password.isEmpty()) {
+                        throw new IllegalStateException(
+                            "La contraseña del banco cifrado no está configurada. "
+                            + "Defina VIERMONT_EXAM_PASSWORD o -Dviermont.exam.password.");
                     }
                 }
                 try (java.io.InputStream inputStream = java.nio.file.Files.newInputStream(file.toPath())) {
