@@ -1,0 +1,615 @@
+{
+    "version":  "6.3",
+    "system_name":  "APP DAM Study Center Gamification Engine",
+    "last_updated":  "2026-12-09",
+    "total_badges":  100,
+    "level_rules":  {
+                        "0":  {
+                                  "range":  "timesExposed == 0 OR answered score \u003c 2.0",
+                                  "description":  "Sin insignia: inexplorado o por debajo del minimo."
+                              },
+                        "1":  {
+                                  "range":  "[2.0, 3.5)",
+                                  "description":  "Primera insignia modular."
+                              },
+                        "2":  {
+                                  "range":  "[3.5, 5.0)",
+                                  "description":  "Segunda insignia modular."
+                              },
+                        "3":  {
+                                  "range":  "[5.0, 6.5)",
+                                  "description":  "Tercera insignia modular."
+                              },
+                        "4":  {
+                                  "range":  "[6.5, 8.0)",
+                                  "description":  "Cuarta insignia modular."
+                              },
+                        "5":  {
+                                  "range":  "[8.0, 10.0)",
+                                  "description":  "Quinta insignia modular."
+                              },
+                        "6":  {
+                                  "range":  "10.0 exacto",
+                                  "description":  "Sexta insignia modular; etiqueta Legendaria."
+                              }
+                    },
+    "modules":  {
+                    "PR":  {
+                               "code":  "PR",
+                               "name":  "Programación"
+                           },
+                    "BD":  {
+                               "code":  "BD",
+                               "name":  "Bases de Datos"
+                           },
+                    "SI":  {
+                               "code":  "SI",
+                               "name":  "Sistemas Informáticos"
+                           },
+                    "ED":  {
+                               "code":  "ED",
+                               "name":  "Entornos de Desarrollo"
+                           },
+                    "LM":  {
+                               "code":  "LM",
+                               "name":  "Lenguajes de Marcas"
+                           },
+                    "IPE_1":  {
+                                  "code":  "IPE_1",
+                                  "name":  "Empleabilidad I"
+                              },
+                    "ING":  {
+                                "code":  "ING",
+                                "name":  "Inglés Técnico"
+                            },
+                    "AD":  {
+                               "code":  "AD",
+                               "name":  "Acceso a Datos"
+                           },
+                    "DI":  {
+                               "code":  "DI",
+                               "name":  "Desarrollo de Interfaces"
+                           },
+                    "PMDM":  {
+                                 "code":  "PMDM",
+                                 "name":  "Prog. Multimedia y Móviles"
+                             },
+                    "SGE":  {
+                                "code":  "SGE",
+                                "name":  "Sistemas de Gestión Empresarial"
+                            },
+                    "IPE_2":  {
+                                  "code":  "IPE_2",
+                                  "name":  "Empleabilidad II"
+                              },
+                    "PROY":  {
+                                 "code":  "PROY",
+                                 "name":  "Proyecto Integrado"
+                             }
+                },
+    "default_badge_titles":  {
+        "1":  {
+            "MASCULINO":  "Iniciación",
+            "FEMENINO":  "Iniciación",
+            "NEUTRO":  "Iniciación"
+        },
+        "2":  {
+            "MASCULINO":  "Aprendizaje",
+            "FEMENINO":  "Aprendizaje",
+            "NEUTRO":  "Aprendizaje"
+        },
+        "3":  {
+            "MASCULINO":  "Progreso inicial",
+            "FEMENINO":  "Progreso inicial",
+            "NEUTRO":  "Progreso inicial"
+        },
+        "4":  {
+            "MASCULINO":  "Solidez",
+            "FEMENINO":  "Solidez",
+            "NEUTRO":  "Solidez"
+        },
+        "5":  {
+            "MASCULINO":  "Dominio avanzado",
+            "FEMENINO":  "Dominio avanzado",
+            "NEUTRO":  "Dominio avanzado"
+        },
+        "6":  {
+            "MASCULINO":  "Referente del área",
+            "FEMENINO":  "Referente del área",
+            "NEUTRO":  "Referente del área"
+        }
+    },
+    "badge_titles":  {
+                         "PR":  {
+                                    "1":  {
+                                              "MASCULINO":  "Estudiante",
+                                              "FEMENINO":  "Estudiante",
+                                              "NEUTRO":  "Estudiante"
+                                          },
+                                    "2":  {
+                                              "MASCULINO":  "Becario en Prácticas",
+                                              "FEMENINO":  "Becaria en Prácticas",
+                                              "NEUTRO":  "Personal en Prácticas"
+                                          },
+                                    "3":  {
+                                              "MASCULINO":  "Desarrollador Junior",
+                                              "FEMENINO":  "Desarrolladora Junior",
+                                              "NEUTRO":  "Profesional Junior de Desarrollo"
+                                          },
+                                    "4":  {
+                                              "MASCULINO":  "Desarrollador Mid",
+                                              "FEMENINO":  "Desarrolladora Mid",
+                                              "NEUTRO":  "Profesional Mid de Desarrollo"
+                                          },
+                                    "5":  {
+                                              "MASCULINO":  "Desarrollador Senior",
+                                              "FEMENINO":  "Desarrolladora Senior",
+                                              "NEUTRO":  "Profesional Senior de Desarrollo"
+                                          },
+                                    "6":  {
+                                              "MASCULINO":  "Arquitecto del Software",
+                                              "FEMENINO":  "Arquitecta del Software",
+                                              "NEUTRO":  "Referente máximo de Ingeniería del Software"
+                                          }
+                                },
+                         "BD":  {
+                                    "1":  {
+                                              "MASCULINO":  "Estudiante",
+                                              "FEMENINO":  "Estudiante",
+                                              "NEUTRO":  "Estudiante"
+                                          },
+                                    "2":  {
+                                              "MASCULINO":  "Becario en Prácticas",
+                                              "FEMENINO":  "Becaria en Prácticas",
+                                              "NEUTRO":  "Personal en Prácticas"
+                                          },
+                                    "3":  {
+                                              "MASCULINO":  "Especialista en Bases de Datos Junior",
+                                              "FEMENINO":  "Especialista en Bases de Datos Junior",
+                                              "NEUTRO":  "Profesional Junior de Bases de Datos"
+                                          },
+                                    "4":  {
+                                              "MASCULINO":  "Administrador de Bases de Datos Mid",
+                                              "FEMENINO":  "Administradora de Bases de Datos Mid",
+                                              "NEUTRO":  "Especialista Mid de Bases de Datos"
+                                          },
+                                    "5":  {
+                                              "MASCULINO":  "Administrador de Bases de Datos Senior",
+                                              "FEMENINO":  "Administradora de Bases de Datos Senior",
+                                              "NEUTRO":  "Especialista Senior de Bases de Datos"
+                                          },
+                                    "6":  {
+                                              "MASCULINO":  "Arquitecto de Bases de Datos",
+                                              "FEMENINO":  "Arquitecta de Bases de Datos",
+                                              "NEUTRO":  "Referente máximo de Bases de Datos"
+                                          }
+                                },
+                         "SI":  {
+                                    "1":  {
+                                              "MASCULINO":  "Estudiante",
+                                              "FEMENINO":  "Estudiante",
+                                              "NEUTRO":  "Estudiante"
+                                          },
+                                    "2":  {
+                                              "MASCULINO":  "Becario en Prácticas",
+                                              "FEMENINO":  "Becaria en Prácticas",
+                                              "NEUTRO":  "Personal en Prácticas"
+                                          },
+                                    "3":  {
+                                              "MASCULINO":  "Técnico de Sistemas Junior",
+                                              "FEMENINO":  "Técnica de Sistemas Junior",
+                                              "NEUTRO":  "Profesional Junior de Sistemas"
+                                          },
+                                    "4":  {
+                                              "MASCULINO":  "Administrador de Sistemas Mid",
+                                              "FEMENINO":  "Administradora de Sistemas Mid",
+                                              "NEUTRO":  "Especialista Mid de Sistemas"
+                                          },
+                                    "5":  {
+                                              "MASCULINO":  "Administrador de Sistemas Senior",
+                                              "FEMENINO":  "Administradora de Sistemas Senior",
+                                              "NEUTRO":  "Especialista Senior de Sistemas"
+                                          },
+                                    "6":  {
+                                              "MASCULINO":  "Arquitecto de Redes y Sistemas",
+                                              "FEMENINO":  "Arquitecta de Redes y Sistemas",
+                                              "NEUTRO":  "Referente máximo de Redes y Sistemas"
+                                          }
+                                },
+                         "ED":  {
+                                    "1":  {
+                                              "MASCULINO":  "Estudiante",
+                                              "FEMENINO":  "Estudiante",
+                                              "NEUTRO":  "Estudiante"
+                                          },
+                                    "2":  {
+                                              "MASCULINO":  "Becario en Prácticas",
+                                              "FEMENINO":  "Becaria en Prácticas",
+                                              "NEUTRO":  "Personal en Prácticas"
+                                          },
+                                    "3":  {
+                                              "MASCULINO":  "Técnico de Entornos de Desarrollo Junior",
+                                              "FEMENINO":  "Técnica de Entornos de Desarrollo Junior",
+                                              "NEUTRO":  "Profesional Junior de Entornos"
+                                          },
+                                    "4":  {
+                                              "MASCULINO":  "Especialista en Entornos de Desarrollo Mid",
+                                              "FEMENINO":  "Especialista en Entornos de Desarrollo Mid",
+                                              "NEUTRO":  "Especialista Mid de Entornos"
+                                          },
+                                    "5":  {
+                                              "MASCULINO":  "Especialista en Entornos de Desarrollo Senior",
+                                              "FEMENINO":  "Especialista en Entornos de Desarrollo Senior",
+                                              "NEUTRO":  "Especialista Senior de Entornos"
+                                          },
+                                    "6":  {
+                                              "MASCULINO":  "Arquitecto de Automatización de Desarrollo",
+                                              "FEMENINO":  "Arquitecta de Automatización de Desarrollo",
+                                              "NEUTRO":  "Referente máximo de Integración y Entornos"
+                                          }
+                                },
+                         "LM":  {
+                                    "1":  {
+                                              "MASCULINO":  "Estudiante",
+                                              "FEMENINO":  "Estudiante",
+                                              "NEUTRO":  "Estudiante"
+                                          },
+                                    "2":  {
+                                              "MASCULINO":  "Becario en Prácticas",
+                                              "FEMENINO":  "Becaria en Prácticas",
+                                              "NEUTRO":  "Personal en Prácticas"
+                                          },
+                                    "3":  {
+                                              "MASCULINO":  "Especialista en Lenguajes de Marcas Junior",
+                                              "FEMENINO":  "Especialista en Lenguajes de Marcas Junior",
+                                              "NEUTRO":  "Profesional Junior de Lenguajes de Marcas"
+                                          },
+                                    "4":  {
+                                              "MASCULINO":  "Desarrollador de Contenidos Web Mid",
+                                              "FEMENINO":  "Desarrolladora de Contenidos Web Mid",
+                                              "NEUTRO":  "Profesional Mid de Contenidos Web"
+                                          },
+                                    "5":  {
+                                              "MASCULINO":  "Desarrollador de Contenidos Web Senior",
+                                              "FEMENINO":  "Desarrolladora de Contenidos Web Senior",
+                                              "NEUTRO":  "Profesional Senior de Contenidos Web"
+                                          },
+                                    "6":  {
+                                              "MASCULINO":  "Arquitecto de Esquemas",
+                                              "FEMENINO":  "Arquitecta de Esquemas",
+                                              "NEUTRO":  "Referente máximo de Lenguajes de Marcas"
+                                          }
+                                },
+                         "IPE_1":  {
+                                       "1":  {
+                                                 "MASCULINO":  "Estudiante",
+                                                 "FEMENINO":  "Estudiante",
+                                                 "NEUTRO":  "Estudiante"
+                                             },
+                                       "2":  {
+                                                 "MASCULINO":  "Becario en Prácticas",
+                                                 "FEMENINO":  "Becaria en Prácticas",
+                                                 "NEUTRO":  "Personal en Prácticas"
+                                             },
+                                       "3":  {
+                                                 "MASCULINO":  "Consultor Junior",
+                                                 "FEMENINO":  "Consultora Junior",
+                                                 "NEUTRO":  "Profesional Junior de Empleabilidad"
+                                             },
+                                       "4":  {
+                                                 "MASCULINO":  "Consultor Mid",
+                                                 "FEMENINO":  "Consultora Mid",
+                                                 "NEUTRO":  "Profesional Mid de Empleabilidad"
+                                             },
+                                       "5":  {
+                                                 "MASCULINO":  "Consultor Senior",
+                                                 "FEMENINO":  "Consultora Senior",
+                                                 "NEUTRO":  "Profesional Senior de Empleabilidad"
+                                             },
+                                       "6":  {
+                                                 "MASCULINO":  "Arquitecto de Estrategia Profesional",
+                                                 "FEMENINO":  "Arquitecta de Estrategia Profesional",
+                                                 "NEUTRO":  "Referente máximo de Estrategia Profesional"
+                                             }
+                                   },
+                         "ING":  {
+                                     "1":  {
+                                               "MASCULINO":  "Estudiante",
+                                               "FEMENINO":  "Estudiante",
+                                               "NEUTRO":  "Estudiante"
+                                           },
+                                     "2":  {
+                                               "MASCULINO":  "Becario en Prácticas",
+                                               "FEMENINO":  "Becaria en Prácticas",
+                                               "NEUTRO":  "Personal en Prácticas"
+                                           },
+                                     "3":  {
+                                               "MASCULINO":  "Comunicador Técnico Junior",
+                                               "FEMENINO":  "Comunicadora Técnica Junior",
+                                               "NEUTRO":  "Profesional Junior de Comunicación Técnica"
+                                           },
+                                     "4":  {
+                                               "MASCULINO":  "Comunicador Técnico Mid",
+                                               "FEMENINO":  "Comunicadora Técnica Mid",
+                                               "NEUTRO":  "Profesional Mid de Comunicación Técnica"
+                                           },
+                                     "5":  {
+                                               "MASCULINO":  "Comunicador Técnico Senior",
+                                               "FEMENINO":  "Comunicadora Técnica Senior",
+                                               "NEUTRO":  "Profesional Senior de Comunicación Técnica"
+                                           },
+                                     "6":  {
+                                               "MASCULINO":  "Arquitecto de Comunicación Técnica",
+                                               "FEMENINO":  "Arquitecta de Comunicación Técnica",
+                                               "NEUTRO":  "Referente máximo de Comunicación Técnica"
+                                           }
+                                 },
+                         "AD":  {
+                                    "1":  {
+                                              "MASCULINO":  "Estudiante",
+                                              "FEMENINO":  "Estudiante",
+                                              "NEUTRO":  "Estudiante"
+                                          },
+                                    "2":  {
+                                              "MASCULINO":  "Becario en Prácticas",
+                                              "FEMENINO":  "Becaria en Prácticas",
+                                              "NEUTRO":  "Personal en Prácticas"
+                                          },
+                                    "3":  {
+                                              "MASCULINO":  "Desarrollador de Acceso a Datos Junior",
+                                              "FEMENINO":  "Desarrolladora de Acceso a Datos Junior",
+                                              "NEUTRO":  "Profesional Junior de Acceso a Datos"
+                                          },
+                                    "4":  {
+                                              "MASCULINO":  "Desarrollador de Acceso a Datos Mid",
+                                              "FEMENINO":  "Desarrolladora de Acceso a Datos Mid",
+                                              "NEUTRO":  "Profesional Mid de Acceso a Datos"
+                                          },
+                                    "5":  {
+                                              "MASCULINO":  "Desarrollador de Acceso a Datos Senior",
+                                              "FEMENINO":  "Desarrolladora de Acceso a Datos Senior",
+                                              "NEUTRO":  "Profesional Senior de Acceso a Datos"
+                                          },
+                                    "6":  {
+                                              "MASCULINO":  "Arquitecto del Flujo de Datos",
+                                              "FEMENINO":  "Arquitecta del Flujo de Datos",
+                                              "NEUTRO":  "Referente máximo del Flujo de Datos"
+                                          }
+                                },
+                         "DI":  {
+                                    "1":  {
+                                              "MASCULINO":  "Estudiante",
+                                              "FEMENINO":  "Estudiante",
+                                              "NEUTRO":  "Estudiante"
+                                          },
+                                    "2":  {
+                                              "MASCULINO":  "Becario en Prácticas",
+                                              "FEMENINO":  "Becaria en Prácticas",
+                                              "NEUTRO":  "Personal en Prácticas"
+                                          },
+                                    "3":  {
+                                              "MASCULINO":  "Diseñador UI Junior",
+                                              "FEMENINO":  "Diseñadora UI Junior",
+                                              "NEUTRO":  "Profesional Junior de Diseño UI"
+                                          },
+                                    "4":  {
+                                              "MASCULINO":  "Diseñador UX Mid",
+                                              "FEMENINO":  "Diseñadora UX Mid",
+                                              "NEUTRO":  "Profesional Mid de Diseño UX"
+                                          },
+                                    "5":  {
+                                              "MASCULINO":  "Diseñador UI/UX Senior",
+                                              "FEMENINO":  "Diseñadora UI/UX Senior",
+                                              "NEUTRO":  "Profesional Senior de Diseño UI/UX"
+                                          },
+                                    "6":  {
+                                              "MASCULINO":  "Arquitecto de Experiencias Digitales",
+                                              "FEMENINO":  "Arquitecta de Experiencias Digitales",
+                                              "NEUTRO":  "Referente máximo de Experiencia de Usuario"
+                                          }
+                                },
+                         "PMDM":  {
+                                      "1":  {
+                                                "MASCULINO":  "Estudiante",
+                                                "FEMENINO":  "Estudiante",
+                                                "NEUTRO":  "Estudiante"
+                                            },
+                                      "2":  {
+                                                "MASCULINO":  "Becario en Prácticas",
+                                                "FEMENINO":  "Becaria en Prácticas",
+                                                "NEUTRO":  "Personal en Prácticas"
+                                            },
+                                      "3":  {
+                                                "MASCULINO":  "Desarrollador Android Junior",
+                                                "FEMENINO":  "Desarrolladora Android Junior",
+                                                "NEUTRO":  "Profesional Junior de Desarrollo Android"
+                                            },
+                                      "4":  {
+                                                "MASCULINO":  "Desarrollador Móvil Mid",
+                                                "FEMENINO":  "Desarrolladora Móvil Mid",
+                                                "NEUTRO":  "Profesional Mid de Desarrollo Móvil"
+                                            },
+                                      "5":  {
+                                                "MASCULINO":  "Desarrollador Móvil Senior",
+                                                "FEMENINO":  "Desarrolladora Móvil Senior",
+                                                "NEUTRO":  "Profesional Senior de Desarrollo Móvil"
+                                            },
+                                      "6":  {
+                                                "MASCULINO":  "Arquitecto Multiplataforma",
+                                                "FEMENINO":  "Arquitecta Multiplataforma",
+                                                "NEUTRO":  "Referente máximo de Desarrollo Multiplataforma"
+                                            }
+                                  },
+                         "SGE":  {
+                                     "1":  {
+                                               "MASCULINO":  "Estudiante",
+                                               "FEMENINO":  "Estudiante",
+                                               "NEUTRO":  "Estudiante"
+                                           },
+                                     "2":  {
+                                               "MASCULINO":  "Becario en Prácticas",
+                                               "FEMENINO":  "Becaria en Prácticas",
+                                               "NEUTRO":  "Personal en Prácticas"
+                                           },
+                                     "3":  {
+                                               "MASCULINO":  "Consultor ERP Junior",
+                                               "FEMENINO":  "Consultora ERP Junior",
+                                               "NEUTRO":  "Profesional Junior de Consultoría ERP"
+                                           },
+                                     "4":  {
+                                               "MASCULINO":  "Consultor ERP Mid",
+                                               "FEMENINO":  "Consultora ERP Mid",
+                                               "NEUTRO":  "Profesional Mid de Consultoría ERP"
+                                           },
+                                     "5":  {
+                                               "MASCULINO":  "Consultor ERP Senior",
+                                               "FEMENINO":  "Consultora ERP Senior",
+                                               "NEUTRO":  "Profesional Senior de Consultoría ERP"
+                                           },
+                                     "6":  {
+                                               "MASCULINO":  "Arquitecto Empresarial",
+                                               "FEMENINO":  "Arquitecta Empresarial",
+                                               "NEUTRO":  "Referente máximo de Arquitectura Empresarial"
+                                           }
+                                 },
+                         "IPE_2":  {
+                                       "1":  {
+                                                 "MASCULINO":  "Estudiante",
+                                                 "FEMENINO":  "Estudiante",
+                                                 "NEUTRO":  "Estudiante"
+                                             },
+                                       "2":  {
+                                                 "MASCULINO":  "Becario en Prácticas",
+                                                 "FEMENINO":  "Becaria en Prácticas",
+                                                 "NEUTRO":  "Personal en Prácticas"
+                                             },
+                                       "3":  {
+                                                 "MASCULINO":  "Gestor de Proyectos Junior",
+                                                 "FEMENINO":  "Gestora de Proyectos Junior",
+                                                 "NEUTRO":  "Profesional Junior de Gestión de Proyectos"
+                                             },
+                                       "4":  {
+                                                 "MASCULINO":  "Gestor de Proyectos Mid",
+                                                 "FEMENINO":  "Gestora de Proyectos Mid",
+                                                 "NEUTRO":  "Profesional Mid de Gestión de Proyectos"
+                                             },
+                                       "5":  {
+                                                 "MASCULINO":  "Gestor de Proyectos Senior",
+                                                 "FEMENINO":  "Gestora de Proyectos Senior",
+                                                 "NEUTRO":  "Profesional Senior de Gestión de Proyectos"
+                                             },
+                                       "6":  {
+                                                 "MASCULINO":  "Director de Desarrollo Profesional",
+                                                 "FEMENINO":  "Directora de Desarrollo Profesional",
+                                                 "NEUTRO":  "Referente máximo de Desarrollo Profesional"
+                                             }
+                                   },
+                         "PROY":  {
+                                      "1":  {
+                                                "MASCULINO":  "Estudiante",
+                                                "FEMENINO":  "Estudiante",
+                                                "NEUTRO":  "Estudiante"
+                                            },
+                                      "2":  {
+                                                "MASCULINO":  "Becario en Prácticas",
+                                                "FEMENINO":  "Becaria en Prácticas",
+                                                "NEUTRO":  "Personal en Prácticas"
+                                            },
+                                      "3":  {
+                                                "MASCULINO":  "Desarrollador de Sistemas Junior",
+                                                "FEMENINO":  "Desarrolladora de Sistemas Junior",
+                                                "NEUTRO":  "Profesional Junior de Integración de Sistemas"
+                                            },
+                                      "4":  {
+                                                "MASCULINO":  "Responsable de Proyecto Mid",
+                                                "FEMENINO":  "Responsable de Proyecto Mid",
+                                                "NEUTRO":  "Responsable Mid de Proyecto e Integración"
+                                            },
+                                      "5":  {
+                                                "MASCULINO":  "Desarrollador de Integración Senior",
+                                                "FEMENINO":  "Desarrolladora de Integración Senior",
+                                                "NEUTRO":  "Profesional Senior de Integración"
+                                            },
+                                      "6":  {
+                                                "MASCULINO":  "Arquitecto del Sistema Global",
+                                                "FEMENINO":  "Arquitecta del Sistema Global",
+                                                "NEUTRO":  "Referente máximo de Integración Global"
+                                            }
+                                  }
+                     },
+    "global_titles":  {
+                          "MASCULINO":  "DIOS DEL SILICIO",
+                          "FEMENINO":  "DIOSA DEL SILICIO",
+                          "NEUTRO":  "DEIDAD DEL SILICIO"
+                      },
+    "default_global_titles":  {
+                                  "MASCULINO":  "MAESTRÍA DEL PLAN",
+                                  "FEMENINO":  "MAESTRÍA DEL PLAN",
+                                  "NEUTRO":  "MAESTRÍA DEL PLAN"
+                              },
+    "behavioral_badges":  {
+                              "ANGEL_CAIDO":  {
+                                                  "title":  "Ángel Caído"
+                                              },
+                              "FENIX":  {
+                                            "title":  "Fénix"
+                                        },
+                              "FRANCOTIRADOR":  {
+                                                    "title":  "Francotirador"
+                                                },
+                              "AVE_NOCTURNA":  {
+                                                   "title":  "Ave Nocturna"
+                                               },
+                              "PERSEVERANTE":  {
+                                                   "title":  "Perseverante"
+                                               },
+                              "VELOCISTA_CODIGO":  {
+                                                       "title":  "Velocista de Código"
+                                                   },
+                              "ARQUITECTO_FULLSTACK":  {
+                                                           "title":  "Arquitecto Fullstack"
+                                                       },
+                              "MADRUGADOR":  {
+                                                 "title":  "Alba de Estudio"
+                                             },
+                              "RACHA_7_DIAS":  {
+                                                   "title":  "Racha de 7 días"
+                                               },
+                              "RACHA_15_DIAS":  {
+                                                    "title":  "Racha de 15 días"
+                                                },
+                              "RACHA_30_DIAS":  {
+                                                    "title":  "Racha de 30 días"
+                                                },
+                              "RACHA_60_DIAS":  {
+                                                    "title":  "Racha de 60 días"
+                                                },
+                              "RACHA_90_DIAS":  {
+                                                    "title":  "Racha de 90 días"
+                                                },
+                              "RACHA_180_DIAS":  {
+                                                     "title":  "Racha de 6 meses"
+                                                 },
+                              "RACHA_365_DIAS":  {
+                                                     "title":  "Racha de 1 año"
+                                                 },
+                              "CAZADOR_BUGS":  {
+                                                   "title":  "Cazador de Bugs"
+                                               },
+                              "ALIANZA_SISTEMAS_CODIGO":  {
+                                                              "title":  "Alianza Sistemas-Código"
+                                                          },
+                              "PRIMEROS_PASOS":  {
+                                                     "title":  "Primeros Pasos"
+                                                 },
+                              "CENTENARIO":  {
+                                                 "title":  "Centenario"
+                                             },
+                              "SESION_PERFECTA":  {
+                                                      "title":  "Sesión Perfecta"
+                                                  },
+                              "MULTIDISCIPLINAR":  {
+                                                       "title":  "Multidisciplinar"
+                                                   }
+                          }
+}

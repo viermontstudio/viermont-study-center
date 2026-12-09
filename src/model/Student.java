@@ -2,6 +2,7 @@ package model;
 
 import service.BadgeManager.GenderProfile;
 import service.BadgeManager.ModuleProgress;
+import service.ModuleCatalog;
 
 import java.util.*;
 
@@ -17,9 +18,10 @@ public class Student {
     private GenderProfile genderProfile;
     private final Map<String, ModuleProgress> moduleProgressMap = new LinkedHashMap<>();
     private final Map<String, UserAnswer> userAnswers = new LinkedHashMap<>();
+    private BehavioralProgress behavioralProgress = new BehavioralProgress();
 
     public Student() {
-        this("STU-001", "Estudiante DAM", "estudiante@dam.edu", GenderProfile.NEUTRO);
+        this("STU-001", "Estudiante", "", GenderProfile.NEUTRO);
     }
 
     public Student(String id, String name, String email, GenderProfile genderProfile) {
@@ -27,16 +29,12 @@ public class Student {
         this.name = name;
         this.email = email;
         this.genderProfile = (genderProfile != null) ? genderProfile : GenderProfile.NEUTRO;
-        initDefaultModules();
+        initModulesFromManifest();
     }
 
-    private void initDefaultModules() {
-        String[] defaultModules = {
-            "PR", "BD", "SI", "ED", "LM", "IPE_1", "ING",
-            "AD", "DI", "PMDM", "SGE", "IPE_2", "PROY"
-        };
-        for (String code : defaultModules) {
-            moduleProgressMap.put(code, new ModuleProgress(code));
+    private void initModulesFromManifest() {
+        for (model.ModuleInfo module : ModuleCatalog.getModules()) {
+            moduleProgressMap.put(module.getId(), new ModuleProgress(module.getId()));
         }
     }
 
@@ -59,7 +57,20 @@ public class Student {
     }
 
     public ModuleProgress getModuleProgress(String moduleCode) {
+        ModuleProgress existing = findModuleProgress(moduleCode);
+        if (existing != null) return existing;
         return moduleProgressMap.computeIfAbsent(moduleCode, ModuleProgress::new);
+    }
+
+    public ModuleProgress findModuleProgress(String moduleCode) {
+        if (moduleCode == null || moduleCode.isBlank()) return null;
+        String normalizedCode = service.AssetLoader.normalizeModuleCode(moduleCode);
+        for (ModuleProgress progress : moduleProgressMap.values()) {
+            if (normalizedCode.equals(service.AssetLoader.normalizeModuleCode(progress.getModuleCode()))) {
+                return progress;
+            }
+        }
+        return null;
     }
 
     public Map<String, UserAnswer> getUserAnswers() {
@@ -70,8 +81,19 @@ public class Student {
         return userAnswers;
     }
 
+    public BehavioralProgress getBehavioralProgress() {
+        return behavioralProgress;
+    }
+
+    public void setBehavioralProgress(BehavioralProgress behavioralProgress) {
+        if (behavioralProgress == null) {
+            throw new IllegalArgumentException("El progreso conductual no puede ser null.");
+        }
+        this.behavioralProgress = behavioralProgress;
+    }
+
     public double getModuleAverage(String moduleCode) {
-        ModuleProgress mp = moduleProgressMap.get(moduleCode);
+        ModuleProgress mp = findModuleProgress(moduleCode);
         return (mp != null) ? mp.getMaturityScore() : 0.0;
     }
 
@@ -96,10 +118,11 @@ public class Student {
         }
     }
 
-    public boolean hasReachedSiliconSingularity() {
-        if (moduleProgressMap.size() < 13) return false;
-        for (ModuleProgress progress : moduleProgressMap.values()) {
-            if (progress.getCurrentLevel() < 7) {
+    public boolean hasReachedGlobalBadge() {
+        if (ModuleCatalog.getModules().isEmpty()) return false;
+        for (model.ModuleInfo module : ModuleCatalog.getModules()) {
+            ModuleProgress progress = findModuleProgress(module.getId());
+            if (progress == null || progress.getCurrentLevel() != 6) {
                 return false;
             }
         }

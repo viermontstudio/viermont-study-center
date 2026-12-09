@@ -4,44 +4,23 @@ import model.Student;
 import service.BadgeManager;
 import service.BadgeManager.GenderProfile;
 import service.BadgeManager.ModuleProgress;
+import service.AssetLoader;
+import service.ConsoleInput;
+import service.ModuleCatalog;
+import model.ModuleInfo;
 
-import java.io.File;
-import java.io.InputStream;
-import java.util.Scanner;
+import java.util.List;
 
 /**
  * StatsUI.java — Interfaz de Consola para Estadísticas Limpias (v12.0) + Gamificación (v6.1).
- * Total Insignias: 90
+ * Total Insignias: 100
  * Detección dinámica de archivos JSON para preguntas reales.
  * 
  * Ubicación en proyecto: src/ui/StatsUI.java
  */
 public class StatsUI {
 
-    private static final Scanner scanner = new Scanner(System.in);
-
-    public static final String[][] MODULE_CATALOG = {
-        {"PR", "Programación"},
-        {"BD", "Bases de Datos"},
-        {"SI", "Sistemas Informáticos"},
-        {"ED", "Entornos de Desarrollo"},
-        {"LM", "Lenguajes de Marcas"},
-        {"IPE_1", "IP Empleabilidad 1"},
-        {"ING", "Inglés Técnico"},
-        {"AD", "Acceso a Datos"},
-        {"DI", "Desarrollo Interfaces"},
-        {"PMDM", "Prog. Multimedia y Móv."},
-        {"SGE", "Sist. Gestión Empresarial"},
-        {"IPE_2", "IP Empleabilidad 2"},
-        {"PROY", "Proyecto Integrado"}
-    };
-
-    public static void displayStatsMenu(Student student) {
-        displayStatsMenu(student, scanner);
-    }
-
-    public static void displayStatsMenu(Student student, Scanner sc) {
-        Scanner localScanner = (sc != null) ? sc : scanner;
+    public static void displayStatsMenu(Student student, ConsoleInput input) {
         boolean back = false;
         while (!back) {
             System.out.println("=========================================================================");
@@ -49,20 +28,22 @@ public class StatsUI {
             System.out.println("=========================================================================");
             System.out.println(" Estudiante: " + student.getName() + " | Perfil: " + student.getGenderProfile().name());
             System.out.println("-------------------------------------------------------------------------");
-            System.out.println("   [1] 🎯  Diana Radial Global (13 Módulos del Ciclo DAM)");
+            System.out.printf("   [1] 🎯  Diana Radial Global (%d módulos)%n", ModuleCatalog.getModules().size());
             System.out.println("   [2] 🔍  Detalle y Diagnóstico por Módulo Seleccionado");
             System.out.println("   [3] 🏅  Resumen de Insignias y Niveles Alcanzados");
             System.out.println("   [0] ⬅️   Volver al Menú Principal");
             System.out.println("=========================================================================");
             System.out.print(" Selecciona una opción (0-3): ");
 
-            String choice = localScanner.nextLine().trim();
+            String choice = input.readLine();
+            if (choice == null) return;
+            choice = choice.trim();
             switch (choice) {
                 case "1":
                     displayRadialTarget(student);
                     break;
                 case "2":
-                    promptModuleDetail(student, localScanner);
+                    promptModuleDetail(student, input);
                     break;
                 case "3":
                     displayBadgesSummary(student);
@@ -84,7 +65,7 @@ public class StatsUI {
     public static void displayRadialTarget(Student student) {
         System.out.println();
         System.out.println("=========================================================================================");
-        System.out.println("                  🎯 2.1. DIANA RADIAL GLOBAL DE DOMINIO — CICLO DAM");
+        System.out.println("                  🎯 2.1. DIANA RADIAL GLOBAL DE DOMINIO");
         System.out.println("=========================================================================================");
         
         GenderProfile profile = student.getGenderProfile();
@@ -94,60 +75,76 @@ public class StatsUI {
 
         int totalEvaluados = 0;
         int totalDominados = 0;
+        List<ModuleInfo> modules = ModuleCatalog.getModules();
         double sumaNotas = 0.0;
 
-        for (String[] mod : MODULE_CATALOG) {
-            String code = mod[0];
-            String fullName = mod[1];
+        for (ModuleInfo mod : modules) {
+            String code = mod.getId();
+            String fullName = mod.getName();
 
             ModuleProgress mp = student.getModuleProgress(code);
             double score = mp.getMaturityScore();
             int lvl = mp.getCurrentLevel();
             
-            if (mp.getTimesExposed() > 0) {
+            if (mp.getProgressState() == BadgeManager.ProgressState.VALID) {
                 totalEvaluados++;
                 sumaNotas += score;
             }
-            if (lvl == 7) totalDominados++;
+            if (lvl == 6) totalDominados++;
 
             String asciiBar = renderProgressBar(score);
             String badgeTitle = BadgeManager.getBadgeTitle(code, lvl, profile);
-            String icon = (lvl == 7) ? "👑" : (lvl >= 5) ? "⚡" : (lvl >= 3) ? "👍" : "▫️";
+            String icon = (lvl == 6) ? "👑" : (lvl >= 5) ? "⚡" : (lvl >= 3) ? "👍" : "▫️";
 
-            if (lvl == 0) {
-                System.out.printf(" %-26s | %5.2f / 10.0 pts   | [%-10s] | Nivel 0 — Inexplorado%n",
+            if (lvl < 0) {
+                System.out.printf(" %-26s | %5.2f / 10.0 pts   | [%-10s] | Datos inválidos%n",
                         fullName, score, asciiBar);
+            } else if (lvl == 0) {
+                String status = mp.getProgressState() == BadgeManager.ProgressState.UNEXPLORED
+                    ? "Nivel 0 — Inexplorado, sin insignia"
+                    : "Nivel 0 — Por debajo del mínimo, sin insignia";
+                System.out.printf(" %-26s | %5.2f / 10.0 pts   | [%-10s] | %s%n",
+                    fullName, score, asciiBar, status);
             } else {
-                System.out.printf(" %-26s | %5.2f / 10.0 pts   | [%-10s] | %s Nivel %d: %s%n",
-                        fullName, score, asciiBar, icon, lvl, badgeTitle);
+                String badgeLabel = lvl == 6 ? "Insignia 6 — Legendaria: " : "Insignia " + lvl + ": ";
+                System.out.printf(" %-26s | %5.2f / 10.0 pts   | [%-10s] | %s %s%n",
+                    fullName, score, asciiBar, icon, badgeLabel + badgeTitle);
             }
         }
 
         double notaMediaGlobal = (totalEvaluados > 0) ? (sumaNotas / totalEvaluados) : 0.0;
-        double pctEvaluados = (totalEvaluados / 13.0) * 100.0;
+        double pctEvaluados = modules.isEmpty() ? 0.0 : (totalEvaluados * 100.0) / modules.size();
         String globalBar = renderProgressBar(notaMediaGlobal);
 
         System.out.println("-----------------------------------------------------------------------------------------");
-        System.out.printf(" Nota Media Global del Ciclo DAM:   %5.2f / 10.0 pts%n", notaMediaGlobal);
-        System.out.printf(" Módulos Evaluados:                %d de 13 módulos (%.1f%%)%n", totalEvaluados, pctEvaluados);
-        System.out.printf(" Avance Global del Ciclo DAM:      [%-10s] %.1f%%%n", globalBar, pctEvaluados);
-        System.out.println(" Perfil de Rendimiento:            " + calculateStudentRankLabel(totalEvaluados, totalDominados));
+        System.out.printf(" Nota Media Global del Plan:        %5.2f / 10.0 pts%n", notaMediaGlobal);
+        System.out.printf(" Módulos Evaluados:                %d de %d (%.1f%%)%n",
+            totalEvaluados, modules.size(), pctEvaluados);
+        System.out.printf(" Avance Global del Plan:           [%-10s] %.1f%%%n", globalBar, pctEvaluados);
+        System.out.println(" Perfil de Rendimiento:            "
+            + calculateStudentRankLabel(totalEvaluados, totalDominados, modules.size()));
         System.out.println("=========================================================================================");
         System.out.println();
     }
-    private static void promptModuleDetail(Student student, Scanner localScanner) {
+    private static void promptModuleDetail(Student student, ConsoleInput input) {
         System.out.println();
         System.out.println(" Selecciona el módulo a consultar:");
-        for (int i = 0; i < MODULE_CATALOG.length; i++) {
-            System.out.printf("   [%2d] %s (%s)%n", (i + 1), MODULE_CATALOG[i][1], MODULE_CATALOG[i][0]);
+        List<ModuleInfo> modules = ModuleCatalog.getModules();
+        if (modules.isEmpty()) {
+            System.out.println(" [!] El manifiesto no define módulos.");
+            return;
+        }
+        for (int i = 0; i < modules.size(); i++) {
+            ModuleInfo module = modules.get(i);
+            System.out.printf("   [%2d] %s (%s)%n", (i + 1), module.getName(), module.getId());
         }
         System.out.println("-------------------------------------------------------------------------");
-        System.out.print(" Introduce el número o código del módulo (1-13 o PR, BD...): ");
+        System.out.printf(" Introduce el número (1-%d) o código del módulo: ", modules.size());
 
-        String input = localScanner.nextLine().trim();
-        if (input.isEmpty()) return;
+        String selection = input.readLine();
+        if (selection == null || selection.trim().isEmpty()) return;
 
-        String code = resolveModuleCode(input);
+        String code = resolveModuleCode(selection);
         if (code == null) {
             System.out.println(" [!] Módulo no válido. Operación cancelada.");
             System.out.println();
@@ -157,7 +154,7 @@ public class StatsUI {
         ModuleProgress mp = student.getModuleProgress(code);
         GenderProfile profile = student.getGenderProfile();
         int totalQuestions = getModuleTotalQuestions(code);
-        int respondidas = mp.getTimesExposed();
+        int respondidas = getAnsweredQuestionCount(student, code);
         String fullName = getModuleName(code);
 
         System.out.println();
@@ -166,7 +163,10 @@ public class StatsUI {
         System.out.println("=========================================================================================");
         System.out.printf(" Nota Media del Módulo:       %5.2f / 10.0 pts%n", mp.getMaturityScore());
         
-        if (totalQuestions == 0) {
+        if (totalQuestions < 0) {
+            System.out.println(" Preguntas disponibles:        Banco cifrado no verificable; comprueba clave e integridad");
+            System.out.println(" Nivel Actual:                No se puede verificar sin descifrar el banco");
+        } else if (totalQuestions == 0) {
             System.out.println(" Preguntas Respondidas:       0 / 0 preguntas disponibles");
             System.out.println(" Nivel Actual:                Nivel 0 — Inexplorado (Sin preguntas cargadas)");
             System.out.println("-----------------------------------------------------------------------------------------");
@@ -176,11 +176,19 @@ public class StatsUI {
             System.out.println("   • Pendientes de Ver:            0 preguntas");
         } else {
             System.out.printf(" Preguntas Respondidas:       %d / %d preguntas%n", respondidas, totalQuestions);
-            if (mp.getCurrentLevel() == 0) {
-                System.out.println(" Nivel Actual:                Nivel 0 — Inexplorado");
+            if (mp.getCurrentLevel() < 0) {
+                System.out.println(" Nivel Actual:                Datos inválidos");
+            } else if (mp.getCurrentLevel() == 0) {
+                String status = mp.getProgressState() == BadgeManager.ProgressState.UNEXPLORED
+                    ? "Nivel 0 — Inexplorado; sin insignia"
+                    : "Nivel 0 — Por debajo del mínimo (2.0); sin insignia";
+                System.out.println(" Nivel Actual:                " + status);
             } else {
-                System.out.printf(" Nivel Actual:                Nivel %d (%s)%n", 
-                        mp.getCurrentLevel(), BadgeManager.getBadgeTitle(code, mp.getCurrentLevel(), profile));
+                int level = mp.getCurrentLevel();
+                String badgeTitle = BadgeManager.getBadgeTitle(code, level, profile);
+                String badgeLabel = level == 6 ? " — Insignia 6, Legendaria" : " — Insignia " + level;
+                System.out.printf(" Nivel Actual:                Nivel %d%s (%s)%n",
+                    level, badgeLabel, badgeTitle);
             }
             System.out.println("-----------------------------------------------------------------------------------------");
             System.out.println(" Estado de Preguntas:");
@@ -205,39 +213,62 @@ public class StatsUI {
 
         int completedWorlds = 0;
         int totalInsigniasDesbloqueadas = 0;
+        List<ModuleInfo> modules = ModuleCatalog.getModules();
 
-        for (String[] mod : MODULE_CATALOG) {
-            String code = mod[0];
-            String fullName = mod[1];
+        for (ModuleInfo mod : modules) {
+            String code = mod.getId();
+            String fullName = mod.getName();
             ModuleProgress progress = student.getModuleProgress(code);
             
-            if (progress.getCurrentLevel() == 7) {
+            if (progress.getCurrentLevel() == 6) {
                 completedWorlds++;
             }
             totalInsigniasDesbloqueadas += progress.getUnlockedBadges().size();
 
             int lvl = progress.getCurrentLevel();
-            if (lvl == 0) {
-                System.out.printf("  %-26s Nivel 0 — Inexplorado%n", fullName);
+            if (lvl < 0) {
+                System.out.printf("  %-26s Datos inválidos%n", fullName);
+            } else if (lvl == 0) {
+                String status = progress.getProgressState() == BadgeManager.ProgressState.UNEXPLORED
+                    ? "Nivel 0 — Inexplorado; sin insignia"
+                    : "Nivel 0 — Por debajo del mínimo; sin insignia";
+                System.out.printf("  %-26s %s%n", fullName, status);
             } else {
                 String badgeTitle = BadgeManager.getBadgeTitle(code, lvl, profile);
-                String prefixIcon = (lvl == 7) ? "👑" : (lvl >= 5) ? "⚡" : "👍";
-                System.out.printf("  %-26s %s Nivel %d: %s (Nota: %.2f)%n", 
-                        fullName, prefixIcon, lvl, badgeTitle, progress.getMaturityScore());
+                String prefixIcon = (lvl == 6) ? "👑" : (lvl >= 5) ? "⚡" : "👍";
+                String badgeLabel = lvl == 6 ? "Insignia 6 — Legendaria: " : "Insignia " + lvl + ": ";
+                System.out.printf("  %-26s %s Nivel %d: %s%s (Nota: %.2f)%n",
+                    fullName, prefixIcon, lvl, badgeLabel, badgeTitle, progress.getMaturityScore());
             }
         }
 
         System.out.println("-----------------------------------------------------------------------------------------");
-        System.out.printf(" Insignias obtenidas:          %d / 90%n", totalInsigniasDesbloqueadas);
-        System.out.printf(" Módulos completados al 100%%: %d / 13%n", completedWorlds);
+        int behavioralBadges = 0;
+        for (String badgeId : student.getBehavioralProgress().getUnlockedBadgeIds()) {
+            if (BadgeManager.isBehavioralBadgeAvailable(badgeId)) behavioralBadges++;
+        }
+        int globalBadges = student.hasReachedGlobalBadge() ? 1 : 0;
+        System.out.printf(" Insignias obtenidas:           %d / %d%n",
+            totalInsigniasDesbloqueadas + behavioralBadges + globalBadges, BadgeManager.getTotalBadgeCount());
+        System.out.printf(" Insignias modulares:           %d / %d%n",
+            totalInsigniasDesbloqueadas, modules.size() * 6);
+        System.out.printf(" Logros conductuales:           %d / %d%n",
+            behavioralBadges, BadgeManager.getBehavioralBadgeCount());
+        System.out.printf(" Insignia global:               %d / 1%n", globalBadges);
+        for (String badgeId : student.getBehavioralProgress().getUnlockedBadgeIds()) {
+            if (BadgeManager.isBehavioralBadgeAvailable(badgeId)) {
+                System.out.println("   • " + BadgeManager.getBehavioralBadgeTitle(badgeId));
+            }
+        }
+        System.out.printf(" Módulos completados al 100%%: %d / %d%n", completedWorlds, modules.size());
 
-        if (student.hasReachedSiliconSingularity()) {
+        if (student.hasReachedGlobalBadge()) {
             System.out.println();
             System.out.println("=========================================================================================");
-            System.out.println(" 🌟 ¡MAESTRÍA GLOBAL ALCANZADA! CARTA DE DIPLOMA TÉCNICO DESBLOQUEADA");
+            System.out.println(" 🌟 ¡INSIGNIA GLOBAL LEGENDARIA ALCANZADA!");
             System.out.println("-----------------------------------------------------------------------------------------");
-            System.out.printf(" 👑 TÍTULO OFICIAL: [%s]%n", BadgeManager.getGlobalSiliconTitle(profile));
-            System.out.println(" 📜 Has dominado los 13 módulos del ciclo DAM completo.");
+            System.out.printf(" 👑 INSIGNIA GLOBAL: [%s]%n", BadgeManager.getGlobalBadgeTitle(profile));
+            System.out.println(" 📜 Has alcanzado el nivel máximo en todos los módulos del plan.");
             System.out.println("=========================================================================================");
         }
 
@@ -248,29 +279,28 @@ public class StatsUI {
     public static String resolveModuleCode(String input) {
         if (input == null || input.trim().isEmpty()) return null;
         String clean = input.trim().toUpperCase();
+        List<ModuleInfo> modules = ModuleCatalog.getModules();
 
         try {
             int num = Integer.parseInt(clean);
-            if (num >= 1 && num <= MODULE_CATALOG.length) {
-                return MODULE_CATALOG[num - 1][0];
+            if (num >= 1 && num <= modules.size()) {
+                return modules.get(num - 1).getId();
             }
         } catch (NumberFormatException ignored) {}
 
-        for (String[] mod : MODULE_CATALOG) {
-            if (mod[0].equalsIgnoreCase(clean) || mod[1].equalsIgnoreCase(clean)) {
-                return mod[0];
+        for (ModuleInfo mod : modules) {
+            if (mod.getId().equalsIgnoreCase(clean)
+                || AssetLoader.normalizeModuleCode(mod.getId()).equals(AssetLoader.normalizeModuleCode(clean))
+                || mod.getName().equalsIgnoreCase(clean)) {
+                return mod.getId();
             }
         }
         return null;
     }
 
     public static String getModuleName(String code) {
-        for (String[] mod : MODULE_CATALOG) {
-            if (mod[0].equalsIgnoreCase(code)) {
-                return mod[1];
-            }
-        }
-        return code;
+        ModuleInfo module = ModuleCatalog.findByCode(code);
+        return module == null ? code : module.getName();
     }
 
     /**
@@ -279,35 +309,7 @@ public class StatsUI {
      */
     public static int getModuleTotalQuestions(String code) {
         if (code == null) return 0;
-        String modLower = code.toLowerCase().replace("_", "");
-        
-        int totalFound = 0;
-        for (int ut = 1; ut <= 15; ut++) {
-            String numStr = String.format("%02d", ut);
-            String jsonName = modLower + "-ut" + numStr + ".json";
-            String encName = modLower + "-ut" + numStr + ".enc";
-            
-            File fSrcJson = new File("src/" + jsonName);
-            File fRootJson = new File(jsonName);
-            File fSrcEnc = new File("src/" + encName);
-            File fRootEnc = new File(encName);
-            
-            if (fSrcJson.exists() || fRootJson.exists() || fSrcEnc.exists() || fRootEnc.exists()) {
-                totalFound += 30; // 30 preguntas por UT en los archivos reales
-            } else {
-                try (InputStream is = StatsUI.class.getClassLoader().getResourceAsStream(encName)) {
-                    if (is != null) {
-                        totalFound += 30;
-                    } else {
-                        try (InputStream isJson = StatsUI.class.getClassLoader().getResourceAsStream(jsonName)) {
-                            if (isJson != null) totalFound += 30;
-                        } catch (Exception ignored) {}
-                    }
-                } catch (Exception ignored) {}
-            }
-        }
-
-        return totalFound;
+        return AssetLoader.countQuestions(code);
     }
 
     private static String renderProgressBar(double score) {
@@ -325,11 +327,11 @@ public class StatsUI {
         return sb.toString();
     }
 
-    private static String calculateStudentRankLabel(int evaluados, int dominados) {
-        if (dominados == 13) return "👑 TÉCNICO SUPERIOR DAM — MAESTRÍA COMPLETA";
-        if (evaluados >= 10) return "⚡ EXCELENCIA TÉCNICA";
-        if (evaluados >= 7)  return "🔥 ALUMNO AVANZADO";
-        if (evaluados >= 4)  return "👍 EN PROGRESO SÓLIDO";
+    private static String calculateStudentRankLabel(int evaluados, int dominados, int totalModules) {
+        if (totalModules > 0 && dominados == totalModules) return "👑 MAESTRÍA COMPLETA";
+        if (totalModules > 0 && evaluados >= Math.ceil(totalModules * 0.75)) return "⚡ EXCELENCIA TÉCNICA";
+        if (totalModules > 0 && evaluados >= Math.ceil(totalModules * 0.5)) return "🔥 ALUMNO AVANZADO";
+        if (totalModules > 0 && evaluados >= Math.ceil(totalModules * 0.25)) return "👍 EN PROGRESO SÓLIDO";
         if (evaluados >= 1)  return "⚖️ INICIADO EN EL CICLO";
         return "▫️ ASPIRANTE (Pendiente de evaluar)";
     }
@@ -337,7 +339,7 @@ public class StatsUI {
     private static int getDominadasCount(Student student, String code) {
         int count = 0;
         for (model.UserAnswer ua : student.getUserAnswers().values()) {
-            if (ua.getQuestionId().contains("_" + code.toLowerCase() + "_") || ua.getQuestionId().contains("_" + code + "_")) {
+            if (questionBelongsToModule(ua.getQuestionId(), code)) {
                 if (ua.getTimesCorrect() > 0 && "C1".equalsIgnoreCase(ua.getLastCbmLevel())) {
                     count++;
                 }
@@ -349,12 +351,24 @@ public class StatsUI {
     private static int getEnRepasoCount(Student student, String code) {
         int count = 0;
         for (model.UserAnswer ua : student.getUserAnswers().values()) {
-            if (ua.getQuestionId().contains("_" + code.toLowerCase() + "_") || ua.getQuestionId().contains("_" + code + "_")) {
+            if (questionBelongsToModule(ua.getQuestionId(), code)) {
                 if (ua.getTimesIncorrect() > 0 || "C3".equalsIgnoreCase(ua.getLastCbmLevel())) {
                     count++;
                 }
             }
         }
         return count;
+    }
+
+    private static int getAnsweredQuestionCount(Student student, String code) {
+        int count = 0;
+        for (model.UserAnswer answer : student.getUserAnswers().values()) {
+            if (questionBelongsToModule(answer.getQuestionId(), code)) count++;
+        }
+        return count;
+    }
+
+    private static boolean questionBelongsToModule(String questionId, String code) {
+        return AssetLoader.questionBelongsToModule(questionId, code);
     }
 }

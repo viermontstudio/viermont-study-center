@@ -26,6 +26,10 @@ public class UserAnswer {
     }
 
     public void recordAnswer(boolean isCorrect, String cbmLevel) {
+        recordAnswer(isCorrect, cbmLevel, System.currentTimeMillis());
+    }
+
+    public void recordAnswer(boolean isCorrect, String cbmLevel, long timestamp) {
         this.timesExposed++;
         if (isCorrect) {
             this.timesCorrect++;
@@ -33,7 +37,7 @@ public class UserAnswer {
             this.timesIncorrect++;
         }
         this.lastCbmLevel = (cbmLevel != null) ? cbmLevel : "C1";
-        this.lastSeenTimestamp = System.currentTimeMillis();
+        this.lastSeenTimestamp = timestamp;
     }
 
     public String getQuestionId() {

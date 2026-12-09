@@ -18,12 +18,15 @@ clinerules
 .clinerules
 CifradorTest.java
 CifradorTest.class
+!src/CifradorTest.java
+*.enc.bak
 
 
 # Ignorar todos los ficheros JSON salvo el test de muestra
 *.json
 !sample_quiz.json
 !src/sample_quiz.json
+!src/data/BadgesConfig.json
 
 # Entorno e IDE (VS Code / IntelliJ / OS)
 .vscode/

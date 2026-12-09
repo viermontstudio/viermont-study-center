@@ -2,7 +2,7 @@ package model;
 
 import java.util.List;
 
-// Clase que representa un Módulo Profesional o asignatura completa del ciclo DAM
+// Represents a study module or subject from the active curriculum.
 public class ModuleInfo {
 
     // Variables privadas con la información de la asignatura y sus temas

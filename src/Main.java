@@ -1,16 +1,17 @@
 import model.GameMode;
 import model.Student;
-import service.BadgeManager;
-import service.BadgeManager.ModuleProgress;
+import service.AssetLoader;
+import service.ConsoleInput;
 import service.ProgressManager;
+import service.ModuleCatalog;
 import ui.ConsoleUI;
 import ui.StatsUI;
 
-import java.io.File;
-import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Main.java — Punto de Entrada Principal de la Aplicación (v12.0 + Gamificación v6.1).
@@ -41,8 +42,8 @@ public class Main {
 
         ProgressManager progressManager = new ProgressManager(PROGRESS_PATH);
         Student student = progressManager.loadProgress();
-        Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);
-        ConsoleUI consoleUI = new ConsoleUI(scanner);
+        ConsoleInput input = new ConsoleInput(new Scanner(System.in, StandardCharsets.UTF_8));
+        ConsoleUI consoleUI = new ConsoleUI(input);
 
         boolean running = true;
         while (running) {
@@ -59,39 +60,43 @@ public class Main {
                     System.out.println(" esquemas y descargar audiopodcasts en Releases).");
                     System.out.println("-------------------------------------------------------------------------");
                     System.out.print(" Pulsa [Enter] para volver al menú principal: ");
-                    try {
-                        scanner.nextLine();
-                    } catch (Exception ignored) {}
+                    if (input.readLine() == null) running = false;
                     System.out.println();
                     break;
                 case 2:
-                    runTestSessionFlow(student, consoleUI, scanner, progressManager);
+                    runTestSessionFlow(student, input, progressManager, GameMode.TUTOR);
                     break;
                 case 3:
-                    StatsUI.displayStatsMenu(student, scanner);
+                    runTestSessionFlow(student, input, progressManager, GameMode.SIMULACRO);
                     break;
                 case 4:
-                    consoleUI.displaySettingsMenu(student, progressManager);
+                    StatsUI.displayStatsMenu(student, input);
                     break;
                 case 5:
-                    progressManager.saveProgress(student);
+                    consoleUI.displaySettingsMenu(student, progressManager);
+                    break;
+                case 6:
                     System.out.println();
-                    System.out.println(" [✔] Progreso guardado exitosamente en " + PROGRESS_PATH);
-                    System.out.println(" ¡Hasta pronto! Sigue perfeccionando tu aprendizaje en DAM.");
+                    if (progressManager.saveProgress(student)) {
+                        System.out.println(" [✔] Progreso guardado exitosamente en " + PROGRESS_PATH);
+                    } else {
+                        System.err.println(" [ERROR] No se pudo guardar el progreso en " + PROGRESS_PATH + ".");
+                    }
+                    System.out.println(" ¡Hasta pronto! Sigue perfeccionando tu aprendizaje.");
                     System.out.println();
                     running = false;
                     break;
                 default:
                     System.out.println();
-                    System.out.println(" [!] Opción no válida. Por favor, selecciona una opción entre 1 y 5.");
+                    System.out.println(" [!] Opción no válida. Por favor, selecciona una opción entre 1 y 6.");
                     System.out.println();
                     break;
             }
         }
     }
 
-    private static void runTestSessionFlow(Student student, ConsoleUI consoleUI, Scanner scanner,
-                                          ProgressManager progressManager) {
+    private static void runTestSessionFlow(Student student, ConsoleInput input,
+                                           ProgressManager progressManager, GameMode mode) {
         boolean selectingModule = true;
         while (selectingModule) {
             System.out.println();
@@ -99,26 +104,37 @@ public class Main {
             System.out.println("   INICIAR TEST / AUTOEVALUACION POR MODULO Y UNIDADES (UTs)");
             System.out.println("=========================================================================");
             System.out.println(" Selecciona el modulo para el test:");
-            for (int i = 0; i < StatsUI.MODULE_CATALOG.length; i++) {
-                String c = StatsUI.MODULE_CATALOG[i][0];
+            java.util.List<model.ModuleInfo> modules = ModuleCatalog.getModules();
+            if (modules.isEmpty()) {
+                System.out.println(" [!] El manifiesto no define módulos.");
+                return;
+            }
+            for (int i = 0; i < modules.size(); i++) {
+                model.ModuleInfo module = modules.get(i);
+                String c = module.getId();
                 int qCount = StatsUI.getModuleTotalQuestions(c);
                 if (qCount > 0) {
-                    System.out.printf("   [%2d] %-26s%n", (i + 1), StatsUI.MODULE_CATALOG[i][1]);
+                    System.out.printf("   [%2d] %-26s%n", (i + 1), module.getName());
+                } else if (qCount < 0) {
+                    System.out.printf("   [%2d] %-26s (banco no verificable)%n",
+                        (i + 1), module.getName());
                 } else {
-                    System.out.printf("   [%2d] \u001B[31m%-26s\u001B[0m%n", (i + 1), StatsUI.MODULE_CATALOG[i][1]);
+                    System.out.printf("   [%2d] \u001B[38;5;240m%-26s\u001B[0m%n", (i + 1), module.getName());
                 }
             }
             System.out.println("-------------------------------------------------------------------------");
-            System.out.print(" Introduce el numero o codigo del modulo (1-13 o PR, BD...) [0 = Volver]: ");
+            System.out.printf(" Introduce el numero (1-%d) o codigo del modulo [0 = Volver]: ",
+                modules.size());
 
-            String input = scanner.nextLine().trim();
-            if (input.isEmpty() || input.equals("0")) {
+            String moduleSelection = input.readLine();
+            if (moduleSelection == null || moduleSelection.trim().isEmpty()
+                || moduleSelection.trim().equals("0")) {
                 System.out.println(" [i] Operacion cancelada.");
                 System.out.println();
                 return;
             }
 
-            String code = StatsUI.resolveModuleCode(input);
+            String code = StatsUI.resolveModuleCode(moduleSelection);
             if (code == null) {
                 System.out.println(" [!] Modulo no valido. Intentalo de nuevo.");
                 System.out.println();
@@ -126,6 +142,10 @@ public class Main {
             }
 
             int availableQuestions = StatsUI.getModuleTotalQuestions(code);
+            if (availableQuestions < 0) {
+                System.out.println(" [!] No se pudo verificar el banco cifrado. Comprueba la clave y la integridad del archivo.");
+                return;
+            }
             if (availableQuestions == 0) {
                 System.out.println();
                 System.out.println(" [!] El modulo [" + StatsUI.getModuleName(code) + "] aun no tiene preguntas creadas en los archivos cifrados .enc.");
@@ -140,82 +160,47 @@ public class Main {
             displayAvailableUnitsDynamic(code);
 
             System.out.print(" Introduce la(s) Unidad(es) de Trabajo (ej. 1, 1-3, 1,2,4) [Enter = Todas]: ");
-            String uts = scanner.nextLine().trim();
+            String unitSelection = input.readLine();
+            if (unitSelection == null) return;
+            String uts = unitSelection.trim();
             if (!uts.isEmpty()) {
                 System.out.println("   [i] Filtro de UTs seleccionado: " + uts);
             }
 
-            GameMode mode = consoleUI.promptGameModeSelection();
-
-            controller.TestEngine.runTestSession(student, code, uts, mode, scanner);
-            progressManager.saveProgress(student);
+            controller.TestEngine.runTestSession(student, code, uts, mode, input);
+            if (!progressManager.saveProgress(student)) {
+                System.err.println(" [ERROR] No se pudo guardar el progreso de la sesión.");
+            }
             return;
-
-
-
-
         }
     }
 
     private static void displayAvailableUnitsDynamic(String code) {
         System.out.println();
         System.out.println(" Unidades de Trabajo detectadas para [" + StatsUI.getModuleName(code) + "]:");
-        
-        String modLower = code.toLowerCase().replace("_", "");
-        boolean foundAny = false;
-        
-        for (int ut = 1; ut <= 15; ut++) {
-            String numStr = String.format("%02d", ut);
-            String jsonName = modLower + "-ut" + numStr + ".json";
-            String encName = modLower + "-ut" + numStr + ".enc";
-            
-            File fSrcJson = new File("src/" + jsonName);
-            File fRootJson = new File(jsonName);
-            File fSrcEnc = new File("src/" + encName);
-            File fRootEnc = new File(encName);
-            
-            boolean exists = fSrcJson.exists() || fRootJson.exists() || fSrcEnc.exists() || fRootEnc.exists();
-            if (!exists) {
-                try (InputStream is = Main.class.getClassLoader().getResourceAsStream(encName)) {
-                    if (is != null) exists = true;
-                    else {
-                        try (InputStream isJson = Main.class.getClassLoader().getResourceAsStream(jsonName)) {
-                            if (isJson != null) exists = true;
-                        } catch (Exception ignored) {}
-                    }
-                } catch (Exception ignored) {}
-            }
-            
-            if (exists) {
-                foundAny = true;
-                // Obtener título descriptivo si es posible o nombre estándar de UT
-                String unitTitle = "Unidad de Trabajo " + numStr;
-                if ("SI".equalsIgnoreCase(code)) {
-                    switch (ut) {
-                        case 1: unitTitle = "Explotación de sistemas microinformáticos"; break;
-                        case 2: unitTitle = "Instalación de sistemas operativos y máquinas virtuales"; break;
-                        case 3: unitTitle = "Gestión de la información"; break;
-                        case 4: unitTitle = "Configuración de sistemas operativos"; break;
-                        case 5: unitTitle = "Conexión de sistemas en red"; break;
-                        case 6: unitTitle = "Gestión de recursos en una red"; break;
-                        case 7: unitTitle = "Explotación de aplicaciones informáticas de propósito general"; break;
-                    }
-                } else if ("ED".equalsIgnoreCase(code) && ut == 1) {
-                    unitTitle = "Desarrollo de software";
-                }
-                System.out.println("   • UT" + numStr + ": " + unitTitle);
-            }
-        }
+        model.ModuleInfo moduleInfo = ModuleCatalog.findByCode(code);
 
-        if (!foundAny) {
-            if ("SI".equalsIgnoreCase(code)) {
-                System.out.println("   • UT01 a UT07: 7 Unidades de Trabajo con cuestionarios (210 preg.)");
-            } else if ("ED".equalsIgnoreCase(code)) {
-                System.out.println("   • UT01: Entornos de desarrollo y software (30 preg.)");
-            } else {
-                System.out.println("   • [Sin unidades de trabajo con cuestionarios creados]");
+        boolean foundAny = false;
+        for (java.io.File file : AssetLoader.discoverQuizFiles(code)) {
+            Matcher matcher = Pattern.compile("(?i)-ut(\\d+)\\.enc$").matcher(file.getName());
+            if (!matcher.find()) continue;
+            String unitId = "UT" + String.format("%02d", Integer.parseInt(matcher.group(1)));
+            String title = "Unidad de Trabajo " + unitId.substring(2);
+            if (moduleInfo != null && moduleInfo.getUnits() != null) {
+                for (model.UnitInfo unit : moduleInfo.getUnits()) {
+                    String sourceFile = unit.getJsonFile(moduleInfo.getId());
+                    if (sourceFile != null && sourceFile.replaceAll("(?i)\\.json$", ".enc")
+                        .equalsIgnoreCase(file.getName())) {
+                        unitId = unit.getId();
+                        title = unit.getTitle();
+                        break;
+                    }
+                }
             }
+            System.out.println("   • " + unitId + ": " + title);
+            foundAny = true;
         }
+        if (!foundAny) System.out.println("   • [Sin bancos cifrados disponibles]");
         System.out.println();
     }
 }
