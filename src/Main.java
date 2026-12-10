@@ -40,6 +40,20 @@ public class Main {
         System.out.println("   INICIANDO VIERMONT STUDY CENTER — VERSION CONSOLA (v12.5)");
         System.out.println("=========================================================================");
 
+        if (!configureExamPassword()) {
+            AssetLoader.clearSessionPassword();
+            return;
+        }
+        model.Manifest manifest = AssetLoader.loadManifestFromJson("manifest.json");
+        if (manifest == null) {
+            System.err.println();
+            System.err.println(" [ERROR] No se pudo abrir el manifiesto cifrado.");
+            System.err.println("         La clave puede ser incorrecta o el archivo .enc puede estar dañada.");
+            System.err.println("         Corrige la clave y vuelve a iniciar el programa.");
+            AssetLoader.clearSessionPassword();
+            return;
+        }
+
         ProgressManager progressManager = new ProgressManager(PROGRESS_PATH);
         Student student = progressManager.loadProgress();
         ConsoleInput input = new ConsoleInput(new Scanner(System.in, StandardCharsets.UTF_8));
@@ -93,6 +107,39 @@ public class Main {
                     break;
             }
         }
+        AssetLoader.clearSessionPassword();
+    }
+
+    private static boolean configureExamPassword() {
+        if (AssetLoader.hasConfiguredPassword()) {
+            return true;
+        }
+
+        java.io.Console console = System.console();
+        if (console == null) {
+            System.err.println();
+            System.err.println(" [ERROR] No hay consola interactiva disponible.");
+            System.err.println("         Ejecuta el programa desde Windows Terminal, PowerShell o una consola.");
+            System.err.println("         Si prefieres una variable de entorno, configura");
+            System.err.println("         VIERMONT_EXAM_PASSWORD en esa misma sesión antes de iniciar.");
+            return false;
+        }
+
+        char[] password;
+        try {
+            password = console.readPassword("Clave privada de los bancos de preguntas: ");
+        } catch (Exception e) {
+            System.err.println(" [ERROR] No se pudo leer la clave de forma segura.");
+            return false;
+        }
+        if (password == null || password.length == 0) {
+            System.err.println(" [ERROR] La clave no puede estar vacía.");
+            return false;
+        }
+
+        AssetLoader.setSessionPassword(password);
+        java.util.Arrays.fill(password, '\0');
+        return true;
     }
 
     private static void runTestSessionFlow(Student student, ConsoleInput input,

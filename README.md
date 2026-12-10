@@ -53,6 +53,44 @@ javac -encoding UTF-8 -cp "src/gson-2.10.1.jar" -d bin src/model/*.java src/serv
 java -cp "bin:src/gson-2.10.1.jar" Main
 ```
 
+Al iniciar, el programa solicitará la clave privada en el terminal si no encuentra
+`VIERMONT_EXAM_PASSWORD`. Los caracteres no se muestran al escribirla. Puedes usar
+esta alternativa automática:
+
+```powershell
+# PowerShell: mantiene la clave solo en esta terminal
+$secure = Read-Host "Clave privada de los bancos" -AsSecureString
+$env:VIERMONT_EXAM_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+try {
+    java -cp "bin;src\gson-2.10.1.jar" Main
+} finally {
+    Remove-Item Env:\VIERMONT_EXAM_PASSWORD
+    $secure.Dispose()
+}
+```
+
+```bash
+# Linux/macOS: variable temporal en la misma ejecución
+read -s -p "Clave privada de los bancos: " VIERMONT_EXAM_PASSWORD
+echo
+VIERMONT_EXAM_PASSWORD="$VIERMONT_EXAM_PASSWORD" java -cp "bin:src/gson-2.10.1.jar" Main
+unset VIERMONT_EXAM_PASSWORD
+```
+
+No añadas la clave a `Main.java`, a scripts guardados, al historial de comandos ni
+a archivos del repositorio. Si no hay clave, consola interactiva ni manifiesto
+público disponible, la aplicación terminará con un mensaje controlado.
+
+### Pruebas de regresión
+
+```bash
+javac -encoding UTF-8 -cp "src\gson-2.10.1.jar" -d bin src\model\*.java src\service\*.java src\controller\*.java src\ui\*.java src\Main.java src\CifradorTest.java src\RegressionTests.java
+java -cp "bin;src\gson-2.10.1.jar" RegressionTests
+```
+
+Las pruebas verifican límites de nivel, filtros UT, cifrado AES-GCM con detección
+de manipulación y persistencia completa de una respuesta.
+
 > En Windows la aplicación activa UTF-8 automáticamente (`chcp 65001`) para mostrar bien tildes, `ñ` y símbolos gráficos. Se recomienda Windows Terminal o PowerShell.
 
 ### Cifrar los JSON de autoría

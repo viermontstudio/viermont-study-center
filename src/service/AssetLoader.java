@@ -26,6 +26,7 @@ import java.util.Set;
 public class AssetLoader {
 
     private static final Gson gson = new Gson();
+    private static volatile String sessionPassword;
 
     /**
      * Carga el manifiesto principal (manifest.json) de la aplicación.
@@ -156,6 +157,19 @@ public class AssetLoader {
         return password != null && !password.isBlank();
     }
 
+    public static void setSessionPassword(char[] password) {
+        if (password == null || password.length == 0) {
+            sessionPassword = null;
+            return;
+        }
+        sessionPassword = new String(password);
+        Arrays.fill(password, '\0');
+    }
+
+    public static void clearSessionPassword() {
+        sessionPassword = null;
+    }
+
     private static String readContent(File file, String explicitPassword) throws Exception {
         if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".enc")) {
             try (FileReader reader = new FileReader(file, StandardCharsets.UTF_8)) {
@@ -178,6 +192,9 @@ public class AssetLoader {
     }
 
     private static String configuredPassword() {
+        if (sessionPassword != null && !sessionPassword.isBlank()) {
+            return sessionPassword;
+        }
         String password = System.getenv("VIERMONT_EXAM_PASSWORD");
         if (password == null || password.isBlank()) password = System.getProperty("viermont.exam.password");
         if (password == null || password.isBlank()) {
